@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #111111;
+  --color-surface: #1C1C1C;
+  --color-surface-elevated: #242424;
+  --color-accent: #FACC15;
+  --color-accent-hover: #EAB308;
+  --color-muted: #A3A3A3;
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-sans: "DM Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+@layer base {
+  html {
+    background-color: #111111;
+    color: #ffffff;
+    font-family: "DM Sans", sans-serif;
+    color-scheme: dark;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  /* Optical comfort for light-on-dark typography */
+  p, li, td, th {
+    letter-spacing: 0.005em;
+  }
+
+  section[id] {
+    scroll-margin-top: 4rem;
+  }
+
+  /* Native dark date/time input picker icons (color-scheme: dark already renders light icon) */
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

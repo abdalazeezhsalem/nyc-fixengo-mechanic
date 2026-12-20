@@ -1,0 +1,1 @@
+from .mechanic_permission import IsMechanic

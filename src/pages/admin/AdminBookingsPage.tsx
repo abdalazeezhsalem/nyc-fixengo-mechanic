@@ -1,0 +1,200 @@
+import { useState } from 'react';
+import { Search, RefreshCw, ClipboardList } from 'lucide-react';
+import { useAdminBookings } from '../../hooks/useAdminBookings';
+import { ALL_BOOKING_STATUSES } from '../../types';
+import type { BookingRecord, BookingStatus } from '../../types';
+import { StatusLabel } from '../../components/common/StatusLabel';
+import { EmptyState } from '../../components/common/EmptyState';
+import { BookingDetailDrawer } from '../../components/admin/BookingDetailDrawer';
+import { formatShortDate } from '../../utils/dashboardStats';
+
+export function AdminBookingsPage() {
+  const {
+    bookings,
+    filters,
+    isLoading,
+    error,
+    setStatusFilter,
+    setSearch,
+    updateBooking,
+    deleteBooking,
+    refresh,
+  } = useAdminBookings();
+  const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(null);
+
+  const statusTabs: (BookingStatus | 'ALL')[] = ['ALL', ...ALL_BOOKING_STATUSES];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            Bookings
+          </h2>
+          <p className="text-sm text-[#A3A3A3] mt-1">
+            Filter, inspect, and update job statuses (<span className="font-mono">GET / PATCH /api/bookings/</span>).
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#1C1C1C] border border-white/15 hover:border-[#FACC15] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+          <span>Refresh List</span>
+        </button>
+      </div>
+
+      {/* Filters Toolbar */}
+      <div className="bg-[#1C1C1C] border border-white/10 p-4 space-y-4">
+        <div className="relative max-w-md">
+          <Search
+            className="h-4 w-4 text-[#A3A3A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={filters.search ?? ''}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, reference, vehicle, ZIP..."
+            aria-label="Search bookings"
+            className="w-full bg-[#111111] border border-white/15 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-1 border-t border-white/10 pt-3" role="tablist" aria-label="Filter bookings by status">
+          {statusTabs.map((tab) => {
+            const active = (filters.status ?? 'ALL') === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusFilter(tab)}
+                className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-[#FACC15] text-[#111111]'
+                    : 'text-[#A3A3A3] hover:text-white hover:bg-white/5'
+                }`}
+              >
+                {tab === 'ALL' ? 'All Bookings' : tab}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Error State */}
+      {error && (
+        <div role="alert" className="p-5 border border-red-500/40 bg-red-950/40 text-sm text-red-200 flex items-center justify-between gap-4">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="px-3.5 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#111111] cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Table */}
+      {!error && (isLoading || bookings.length > 0) ? (
+        <div className="bg-[#1C1C1C] border border-white/10 overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-white/10 text-xs text-[#A3A3A3]">
+                <th className="py-3.5 px-5 font-medium">Reference</th>
+                <th className="py-3.5 px-5 font-medium">Customer</th>
+                <th className="py-3.5 px-5 font-medium">Vehicle</th>
+                <th className="py-3.5 px-5 font-medium">Service</th>
+                <th className="py-3.5 px-5 font-medium">ZIP</th>
+                <th className="py-3.5 px-5 font-medium">Preferred</th>
+                <th className="py-3.5 px-5 font-medium">Status</th>
+                <th className="py-3.5 px-5 font-medium text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5 text-sm">
+              {isLoading
+                ? Array.from({ length: 6 }).map((_, i) => (
+                    <tr key={i}>
+                      <td colSpan={8} className="py-3.5 px-5">
+                        <div className="h-5 bg-white/5 animate-pulse" />
+                      </td>
+                    </tr>
+                  ))
+                : bookings.map((booking) => (
+                    <tr
+                      key={booking.id}
+                      className="hover:bg-white/5 transition-colors"
+                    >
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#FACC15] whitespace-nowrap">
+                        {booking.referenceCode}
+                      </td>
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <p className="text-white font-medium">{booking.fullName}</p>
+                        <p className="text-xs text-[#A3A3A3] font-mono tabular-nums">
+                          {booking.phoneNumber}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-5 text-[#D4D4D4] whitespace-nowrap">
+                        {booking.vehicleYear} {booking.vehicleMake} {booking.vehicleModel}
+                      </td>
+                      <td className="py-3.5 px-5 text-[#A3A3A3] max-w-[180px] truncate">
+                        {booking.requestedServiceName}
+                      </td>
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#A3A3A3]">
+                        {booking.zipCode}
+                      </td>
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#A3A3A3] whitespace-nowrap">
+                        {formatShortDate(booking.preferredDate)} · {booking.preferredTime}
+                      </td>
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <StatusLabel status={booking.status} />
+                      </td>
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBooking(booking)}
+                          className="text-xs font-medium text-[#FACC15] hover:text-white cursor-pointer"
+                        >
+                          Manage
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        !error && (
+          <EmptyState
+            icon={ClipboardList}
+            title="No matching bookings"
+            description="No bookings match your current status filter or search query."
+            actionLabel="Reset Filters"
+            onAction={() => {
+              setStatusFilter('ALL');
+              setSearch('');
+            }}
+          />
+        )
+      )}
+
+      <BookingDetailDrawer
+        booking={selectedBooking}
+        onClose={() => setSelectedBooking(null)}
+        onUpdate={async (id, patch) => {
+          const updated = await updateBooking(id, patch);
+          setSelectedBooking(updated);
+        }}
+        onDelete={async (id) => {
+          await deleteBooking(id);
+          setSelectedBooking(null);
+        }}
+      />
+    </div>
+  );
+}
