@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, CheckCircle2 } from 'lucide-react';
+import { RotateCcw, CheckCircle2, AlertCircle } from 'lucide-react';
 import { settingsService } from '../../services/settingsService';
+import { normalizeApiError } from '../../services/api';
 import { API_BASE_URL, API_ENDPOINTS, USE_MOCK_API } from '../../services/config';
 import { mockAdapter, DEFAULT_SETTINGS } from '../../services/mockAdapter';
 import type { BusinessSettings } from '../../types';
@@ -9,23 +10,46 @@ export function AdminSettingsPage() {
   const [form, setForm] = useState<BusinessSettings>(DEFAULT_SETTINGS);
   const [isLoading, setIsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    void settingsService.get().then((data) => {
-      setForm(data);
-      setIsLoading(false);
-    });
+    let cancelled = false;
+    settingsService
+      .get()
+      .then((data) => {
+        if (!cancelled) {
+          setForm(data);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setNotice({ kind: 'error', text: normalizeApiError(err).message });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setSavedNotice(null);
+    setNotice(null);
     try {
       const updated = await settingsService.update(form);
       setForm(updated);
-      setSavedNotice('Business settings saved and synced to the Customer Website.');
+      setNotice({
+        kind: 'success',
+        text: 'Business settings saved and synced to the Customer Website.',
+      });
+    } catch (err) {
+      setNotice({ kind: 'error', text: normalizeApiError(err).message });
     } finally {
       setSaving(false);
     }
@@ -34,7 +58,7 @@ export function AdminSettingsPage() {
   const handleResetMock = () => {
     mockAdapter.resetSampleData();
     setForm(DEFAULT_SETTINGS);
-    setSavedNotice('Sample mock data reset to defaults.');
+    setNotice({ kind: 'success', text: 'Sample mock data reset to defaults.' });
   };
 
   const inputClass =
@@ -180,10 +204,19 @@ export function AdminSettingsPage() {
                 />
               </div>
 
-              {savedNotice && (
-                <p className="flex items-center gap-2 text-xs text-[#FACC15]" role="status">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  <span>{savedNotice}</span>
+              {notice && (
+                <p
+                  className={`flex items-center gap-2 text-xs ${
+                    notice.kind === 'error' ? 'text-red-400' : 'text-[#FACC15]'
+                  }`}
+                  role={notice.kind === 'error' ? 'alert' : 'status'}
+                >
+                  {notice.kind === 'error' ? (
+                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{notice.text}</span>
                 </p>
               )}
 
@@ -221,11 +254,11 @@ export function AdminSettingsPage() {
 
           <dl className="space-y-3 text-xs">
             <div>
-              <dt className="text-[#A3A3A3] mb-0.5">Configured Base URL (`VITE_API_BASE_URL`)</dt>
+              <dt className="text-[#A3A3A3] mb-0.5">Configured Base URL (VITE_API_BASE_URL)</dt>
               <dd className="font-mono text-white break-all">{API_BASE_URL}</dd>
             </div>
             <div>
-              <dt className="text-[#A3A3A3] mb-0.5">Adapter Mode (`VITE_USE_MOCK_API`)</dt>
+              <dt className="text-[#A3A3A3] mb-0.5">Adapter Mode (VITE_USE_MOCK_API)</dt>
               <dd className="font-mono text-[#FACC15]">
                 {USE_MOCK_API ? 'true (client-side mock adapter)' : 'false (live Django API)'}
               </dd>
@@ -233,25 +266,30 @@ export function AdminSettingsPage() {
             <div>
               <dt className="text-[#A3A3A3] mb-0.5">Authentication Status</dt>
               <dd className="text-[#D4D4D4] leading-relaxed">
-                No fake login is implemented. Axios attaches a Simple JWT{' '}
-                <span className="font-mono">Bearer</span> token automatically once{' '}
-                <span className="font-mono">POST {API_ENDPOINTS.authToken}</span> is wired.
+                Simple JWT authentication is wired with refresh token rotation and blacklisting via{' '}
+                <span className="font-mono">POST /api{API_ENDPOINTS.authToken}</span> and{' '}
+                <span className="font-mono">POST /api{API_ENDPOINTS.authRefresh}</span>.
               </dd>
             </div>
           </dl>
 
           <div className="pt-4 border-t border-white/10">
-            <p className="text-xs font-medium text-white mb-2.5">Planned Endpoints</p>
+            <p className="text-xs font-medium text-white mb-2.5">Connected Django Endpoints</p>
             <ul className="space-y-1.5 font-mono text-[11px] text-[#A3A3A3]">
-              <li>POST {API_ENDPOINTS.authToken}</li>
-              <li>POST {API_ENDPOINTS.authRefresh}</li>
-              <li>GET / POST {API_ENDPOINTS.bookings}</li>
-              <li>GET / PATCH / DELETE /api/bookings/:id/</li>
-              <li>GET {API_ENDPOINTS.bookingStats}</li>
-              <li>GET / POST {API_ENDPOINTS.services}</li>
-              <li>GET {API_ENDPOINTS.customers}</li>
-              <li>GET / PATCH {API_ENDPOINTS.settings}</li>
-              <li>GET {API_ENDPOINTS.testimonials}</li>
+              <li>POST /api{API_ENDPOINTS.authToken}</li>
+              <li>POST /api{API_ENDPOINTS.customerLogin}</li>
+              <li>POST /api{API_ENDPOINTS.authRegister}</li>
+              <li>GET /api{API_ENDPOINTS.authMe}</li>
+              <li>POST /api{API_ENDPOINTS.authRefresh}</li>
+              <li>GET / POST /api{API_ENDPOINTS.services}</li>
+              <li>PATCH / DELETE /api/services/&lt;id&gt;/</li>
+              <li>GET / POST /api{API_ENDPOINTS.bookings}</li>
+              <li>GET / PATCH / DELETE /api/bookings/&lt;id&gt;/</li>
+              <li>GET /api{API_ENDPOINTS.bookingStats}</li>
+              <li>GET /api{API_ENDPOINTS.myBookings}</li>
+              <li>GET /api{API_ENDPOINTS.customers}</li>
+              <li>GET / PATCH /api{API_ENDPOINTS.settings}</li>
+              <li>GET /api{API_ENDPOINTS.testimonials}</li>
             </ul>
           </div>
         </section>

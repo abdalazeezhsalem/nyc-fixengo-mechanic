@@ -18,6 +18,9 @@ export function AdminServicesPage() {
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [conflictService, setConflictService] = useState<{ item: ServiceItem; message: string } | null>(
+    null
+  );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ServiceItem | null>(null);
@@ -28,6 +31,7 @@ export function AdminServicesPage() {
   const load = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setConflictService(null);
     try {
       const list = await servicesService.list(false);
       setServices(list);
@@ -58,6 +62,7 @@ export function AdminServicesPage() {
       estimatedDuration: item.estimatedDuration,
       priceNote: item.priceNote,
       isActive: item.isActive,
+      displayOrder: item.displayOrder,
     });
     setFormError(null);
     setModalOpen(true);
@@ -88,13 +93,49 @@ export function AdminServicesPage() {
   };
 
   const handleToggleActive = async (item: ServiceItem) => {
-    const updated = await servicesService.update(item.id, { isActive: !item.isActive });
-    setServices((prev) => prev.map((s) => (s.id === item.id ? updated : s)));
+    setError(null);
+    setConflictService(null);
+    try {
+      const updated = await servicesService.update(item.id, { isActive: !item.isActive });
+      setServices((prev) => prev.map((s) => (s.id === item.id ? updated : s)));
+    } catch (err) {
+      setError(normalizeApiError(err).message);
+    }
+  };
+
+  const handleDeactivateConflict = async (item: ServiceItem) => {
+    setError(null);
+    try {
+      const updated = await servicesService.update(item.id, { isActive: false });
+      setServices((prev) => prev.map((s) => (s.id === item.id ? updated : s)));
+      setConflictService(null);
+    } catch (err) {
+      setError(normalizeApiError(err).message);
+    }
   };
 
   const handleDelete = async (item: ServiceItem) => {
-    await servicesService.remove(item.id);
-    setServices((prev) => prev.filter((s) => s.id !== item.id));
+    setError(null);
+    setConflictService(null);
+    try {
+      await servicesService.remove(item.id);
+      setServices((prev) => prev.filter((s) => s.id !== item.id));
+    } catch (err) {
+      const normalized = normalizeApiError(err);
+      const isReferenced =
+        normalized.status === 409 ||
+        normalized.message.toLowerCase().includes('deactivate it instead');
+      if (isReferenced) {
+        setConflictService({
+          item,
+          message:
+            normalized.message ||
+            'This service is referenced by existing bookings and cannot be deleted.',
+        });
+      } else {
+        setError(normalized.message);
+      }
+    }
   };
 
   const inputClass =
@@ -108,7 +149,8 @@ export function AdminServicesPage() {
             Services Catalog
           </h2>
           <p className="text-sm text-[#A3A3A3] mt-1">
-            Manage services displayed on the booking form (<span className="font-mono">/api/services/</span>).
+            Manage services displayed on the booking form (
+            <span className="font-mono">/api/services/</span>).
           </p>
         </div>
 
@@ -122,8 +164,38 @@ export function AdminServicesPage() {
         </button>
       </div>
 
+      {conflictService && (
+        <div
+          role="alert"
+          className="p-4 border border-amber-500/40 bg-amber-950/30 text-sm text-amber-200 flex flex-wrap items-center justify-between gap-4"
+        >
+          <span>{conflictService.message}</span>
+          <div className="flex items-center gap-2">
+            {conflictService.item.isActive && (
+              <button
+                type="button"
+                onClick={() => void handleDeactivateConflict(conflictService.item)}
+                className="px-3 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] cursor-pointer whitespace-nowrap"
+              >
+                Deactivate instead
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setConflictService(null)}
+              className="px-3 py-1.5 text-xs text-amber-200 border border-amber-400/30 hover:text-white cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       {error && (
-        <div role="alert" className="p-4 border border-red-500/40 bg-red-950/40 text-sm text-red-200 flex items-center justify-between gap-4">
+        <div
+          role="alert"
+          className="p-4 border border-red-500/40 bg-red-950/40 text-sm text-red-200 flex items-center justify-between gap-4"
+        >
           <span>{error}</span>
           <button
             type="button"
@@ -169,10 +241,10 @@ export function AdminServicesPage() {
                         {service.category}
                       </td>
                       <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#D4D4D4] whitespace-nowrap">
-                        {service.estimatedDuration}
+                        {service.estimatedDuration || '—'}
                       </td>
                       <td className="py-3.5 px-5 text-xs text-[#A3A3A3] whitespace-nowrap">
-                        {service.priceNote}
+                        {service.priceNote || '—'}
                       </td>
                       <td className="py-3.5 px-5 whitespace-nowrap">
                         <button
@@ -246,7 +318,11 @@ export function AdminServicesPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {formError && <p className="text-xs text-red-400">{formError}</p>}
+              {formError && (
+                <p role="alert" className="text-xs text-red-400">
+                  {formError}
+                </p>
+              )}
 
               <div>
                 <label htmlFor="srv-name" className="block text-xs font-medium text-white mb-1.5">

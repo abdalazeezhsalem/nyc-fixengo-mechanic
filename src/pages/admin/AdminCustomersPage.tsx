@@ -45,7 +45,7 @@ export function AdminCustomersPage() {
           Customers
         </h2>
         <p className="text-sm text-[#A3A3A3] mt-1">
-          Customer directory grouped by phone number (<span className="font-mono">GET /api/customers/</span>).
+          Customer directory grouped by phone number from <span className="font-mono">GET /api/customers/</span>.
         </p>
       </div>
 

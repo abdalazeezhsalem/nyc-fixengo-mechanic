@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { X, Phone, MapPin, Car, Calendar, Trash2, Loader2 } from 'lucide-react';
-import { ALL_BOOKING_STATUSES } from '../../types';
-import type { BookingRecord, BookingStatus } from '../../types';
+import {
+  BOOKING_STATUS_LABELS,
+  BookingStatus,
+  getAllowedNextStatuses,
+} from '../../types';
+import type { BookingRecord, BookingUpdatePatch } from '../../types';
 import { StatusLabel } from '../common/StatusLabel';
 import { formatShortDate } from '../../utils/dashboardStats';
+import { normalizeApiError } from '../../services/api';
 
 interface BookingDetailDrawerProps {
   booking: BookingRecord | null;
   onClose: () => void;
-  onUpdate: (
-    id: string,
-    patch: Partial<Pick<BookingRecord, 'status' | 'adminNotes'>>
-  ) => Promise<void>;
+  onUpdate: (id: string, patch: BookingUpdatePatch) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
 
@@ -21,12 +23,14 @@ export function BookingDetailDrawer({
   onUpdate,
   onDelete,
 }: BookingDetailDrawerProps) {
-  const [status, setStatus] = useState<BookingStatus>(booking?.status ?? ALL_BOOKING_STATUSES[0]);
+  const [status, setStatus] = useState<BookingStatus>(booking?.status ?? BookingStatus.PENDING);
   const [notes, setNotes] = useState(booking?.adminNotes ?? '');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(
+    null
+  );
 
   useEffect(() => {
     if (booking) {
@@ -35,19 +39,36 @@ export function BookingDetailDrawer({
       setConfirmDelete(false);
       setFeedback(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booking?.id]);
+    // Reset local drawer form whenever the selected booking changes or its status advances.
+  }, [booking?.id, booking?.status, booking?.adminNotes]);
 
   if (!booking) return null;
 
+  const allowedNext = getAllowedNextStatuses(booking.status);
+  const selectableStatuses: BookingStatus[] = [booking.status, ...allowedNext];
+  const isTerminal = allowedNext.length === 0;
+  const hasChanges = status !== booking.status || notes !== booking.adminNotes;
+
   const handleSave = async () => {
+    const patch: BookingUpdatePatch = {};
+    if (status !== booking.status) {
+      patch.status = status;
+    }
+    if (notes !== booking.adminNotes) {
+      patch.adminNotes = notes;
+    }
+    if (Object.keys(patch).length === 0) {
+      setFeedback({ kind: 'success', text: 'No changes to save.' });
+      return;
+    }
+
     setSaving(true);
     setFeedback(null);
     try {
-      await onUpdate(booking.id, { status, adminNotes: notes });
-      setFeedback('Booking updated.');
-    } catch {
-      setFeedback('Failed to update booking. Please retry.');
+      await onUpdate(booking.id, patch);
+      setFeedback({ kind: 'success', text: 'Booking updated.' });
+    } catch (err) {
+      setFeedback({ kind: 'error', text: normalizeApiError(err).message });
     } finally {
       setSaving(false);
     }
@@ -55,9 +76,13 @@ export function BookingDetailDrawer({
 
   const handleDelete = async () => {
     setDeleting(true);
+    setFeedback(null);
     try {
       await onDelete(booking.id);
       onClose();
+    } catch (err) {
+      setFeedback({ kind: 'error', text: normalizeApiError(err).message });
+      setConfirmDelete(false);
     } finally {
       setDeleting(false);
     }
@@ -161,15 +186,21 @@ export function BookingDetailDrawer({
                 <select
                   id="admin-booking-status"
                   value={status}
+                  disabled={isTerminal}
                   onChange={(e) => setStatus(e.target.value as BookingStatus)}
-                  className="w-full bg-[#111111] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#FACC15]"
+                  className="w-full bg-[#111111] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#FACC15] disabled:opacity-60"
                 >
-                  {ALL_BOOKING_STATUSES.map((st) => (
+                  {selectableStatuses.map((st) => (
                     <option key={st} value={st}>
-                      {st}
+                      {BOOKING_STATUS_LABELS[st]}
                     </option>
                   ))}
                 </select>
+                {isTerminal && (
+                  <p className="mt-1.5 text-xs text-[#A3A3A3]">
+                    This booking is in a terminal state and cannot transition further.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -190,8 +221,13 @@ export function BookingDetailDrawer({
               </div>
 
               {feedback && (
-                <p className="text-xs text-[#FACC15]" role="status">
-                  {feedback}
+                <p
+                  className={`text-xs ${
+                    feedback.kind === 'error' ? 'text-red-400' : 'text-[#FACC15]'
+                  }`}
+                  role={feedback.kind === 'error' ? 'alert' : 'status'}
+                >
+                  {feedback.text}
                 </p>
               )}
             </div>
@@ -205,7 +241,7 @@ export function BookingDetailDrawer({
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting}
-                className="px-3 py-2 text-xs font-semibold bg-red-600 text-white hover:bg-red-500 cursor-pointer"
+                className="px-3 py-2 text-xs font-semibold bg-red-600 text-white hover:bg-red-500 cursor-pointer disabled:opacity-60"
               >
                 {deleting ? 'Deleting...' : 'Confirm Delete'}
               </button>
@@ -239,7 +275,7 @@ export function BookingDetailDrawer({
             <button
               type="button"
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || !hasChanges}
               className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] disabled:opacity-60 cursor-pointer"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}

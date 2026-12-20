@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import { useAdminBookings } from '../../hooks/useAdminBookings';
-import { ALL_BOOKING_STATUSES, BookingStatus } from '../../types';
+import { ALL_BOOKING_STATUSES, BOOKING_STATUS_LABELS, BookingStatus } from '../../types';
 import type { BookingRecord } from '../../types';
 import { StatusLabel, getStatusBarClass } from '../../components/common/StatusLabel';
 import { BookingDetailDrawer } from '../../components/admin/BookingDetailDrawer';
@@ -39,7 +39,7 @@ export function AdminOverviewPage() {
             Operations Overview
           </h2>
           <p className="text-sm text-[#A3A3A3] mt-1">
-            Summary of booking records prepared for Django REST endpoints (<span className="font-mono">GET /api/bookings/stats/</span>).
+            Summary computed from booking records (<span className="font-mono">GET /api/bookings/</span>).
           </p>
         </div>
 
@@ -185,7 +185,7 @@ export function AdminOverviewPage() {
         <span>Supported booking statuses:</span>
         {ALL_BOOKING_STATUSES.map((st) => (
           <span key={st} className="text-white/80">
-            {st}
+            {BOOKING_STATUS_LABELS[st]}
           </span>
         ))}
       </div>

@@ -1,145 +1,99 @@
-from rest_framework.views import APIView
+from django.contrib.auth import get_user_model
+from django.db.models import Count, Q
+from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
+from rest_framework import filters, generics, status
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.throttling import ScopedRateThrottle
 
 from accounts.permissions import IsMechanic
-
-from ..models import Booking
-
-from ..serializers.booking_serializer import BookingSerializer
-
-from rest_framework.permissions import IsAuthenticated, AllowAny
-
 from accounts.permissions.customer_permission import IsCustomer
 
-from django.shortcuts import get_object_or_404
+from ..models import Booking
+from ..serializers.booking_serializer import BookingSerializer, BookingStatsSerializer
+from ..serializers.booking_status_serializer import BookingUpdateSerializer
 
-from ..serializers.booking_status_serializer import (
-    BookingStatusSerializer
-)
-
-from rest_framework import generics, filters
-from django_filters.rest_framework import DjangoFilterBackend
+User = get_user_model()
 
 
-
-class BookingCreateView(APIView):
-
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-
-        serializer = BookingSerializer(data=request.data)
-
-        if serializer.is_valid():
-
-            customer = (
-                request.user
-                if request.user.is_authenticated
-                else None
-            )
-
-            booking = serializer.save(customer=customer)
-
-            return Response(
-                BookingSerializer(booking).data,
-                status=status.HTTP_201_CREATED
-            )
-
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-
-
-class BookingListView(generics.ListAPIView):
-
-    queryset = Booking.objects.all()
-
+class BookingListCreateView(generics.ListCreateAPIView):
+    queryset = Booking.objects.select_related("service").all()
     serializer_class = BookingSerializer
-
-    permission_classes = [IsAuthenticated, IsMechanic]
-
-    filter_backends = [
-        DjangoFilterBackend,
-        filters.SearchFilter,
-        filters.OrderingFilter,
-    ]
-
-    filterset_fields = [
-        "status",
-        "preferred_date",
-        "zip_code",
-        "vehicle_make",
-    ]
-
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "booking_create"
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_fields = ["status", "preferred_date"]
     search_fields = [
         "customer_name",
         "phone",
         "vehicle_make",
         "vehicle_model",
         "zip_code",
+        "reference_code",
     ]
 
-    ordering_fields = [
-        "created_at",
-        "preferred_date",
-        "preferred_time",
-    ]
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [AllowAny()]
+        return [IsAuthenticated(), IsMechanic()]
 
-    ordering = ["-created_at"]
+    def get_throttles(self):
+        throttles = super().get_throttles()
+        if self.request.method != "POST":
+            return [t for t in throttles if not isinstance(t, ScopedRateThrottle)]
+        return throttles
 
-
-class CustomerBookingListView(APIView):
-    permission_classes = [IsAuthenticated, IsCustomer]
-
-    def get(self, request):
-
-        bookings = Booking.objects.filter(
-            customer=request.user
+    def perform_create(self, serializer):
+        customer = (
+            self.request.user
+            if self.request.user.is_authenticated
+            and self.request.user.role == User.Role.CUSTOMER
+            else None
         )
-
-        serializer = BookingSerializer(
-            bookings,
-            many=True
-        )
-
-        return Response(
-            serializer.data,
-            status=status.HTTP_200_OK
-        )
+        serializer.save(customer=customer)
 
 
-class BookingStatusUpdateView(APIView):
-
+class BookingDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Booking.objects.select_related("service").all()
     permission_classes = [IsAuthenticated, IsMechanic]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
 
-    def patch(self, request, booking_id):
+    def get_serializer_class(self):
+        if self.request.method == "PATCH":
+            return BookingUpdateSerializer
+        return BookingSerializer
 
-        booking = get_object_or_404(
-            Booking,
-            id=booking_id
+    @extend_schema(request=BookingUpdateSerializer, responses={200: BookingSerializer})
+    def patch(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = BookingUpdateSerializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        updated = serializer.save()
+        return Response(BookingSerializer(updated).data, status=status.HTTP_200_OK)
+
+
+class BookingStatsView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated, IsMechanic]
+    serializer_class = BookingStatsSerializer
+
+    @extend_schema(responses={200: BookingStatsSerializer})
+    def get(self, request):
+        stats = Booking.objects.aggregate(
+            total_bookings=Count("id"),
+            pending_bookings=Count("id", filter=Q(status=Booking.Status.PENDING)),
+            confirmed_bookings=Count("id", filter=Q(status=Booking.Status.CONFIRMED)),
+            on_the_way_bookings=Count("id", filter=Q(status=Booking.Status.ON_THE_WAY)),
+            in_progress_bookings=Count("id", filter=Q(status=Booking.Status.IN_PROGRESS)),
+            completed_jobs=Count("id", filter=Q(status=Booking.Status.COMPLETED)),
+            cancelled_bookings=Count("id", filter=Q(status=Booking.Status.CANCELLED)),
         )
+        return Response(stats, status=status.HTTP_200_OK)
 
-        serializer = BookingStatusSerializer(
-            data=request.data
-        )
 
-        if serializer.is_valid():
+class CustomerBookingListView(generics.ListAPIView):
+    permission_classes = [IsAuthenticated, IsCustomer]
+    serializer_class = BookingSerializer
 
-            booking.status = serializer.validated_data["status"]
-            booking.save()
-
-            response_serializer = BookingSerializer(booking)
-
-            return Response(
-                response_serializer.data,
-                status=status.HTTP_200_OK
-            )
-
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST
-        )
+    def get_queryset(self):
+        return Booking.objects.select_related("service").filter(customer=self.request.user)

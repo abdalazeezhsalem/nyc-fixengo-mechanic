@@ -10,8 +10,10 @@ import {
   ArrowLeft,
   Menu,
   X,
+  LogOut,
 } from 'lucide-react';
 import { USE_MOCK_API } from '../../services/config';
+import { useAuth } from '../../context/AuthContext';
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -32,6 +34,7 @@ function getBreadcrumbTitle(pathname: string): string {
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const { user, isAuthenticated, logout } = useAuth();
   const pageTitle = getBreadcrumbTitle(location.pathname);
 
   return (
@@ -96,12 +99,24 @@ export function AdminLayout() {
             <p className="text-white font-medium mb-1">
               {USE_MOCK_API ? 'Frontend Mock Adapter' : 'Django REST API'}
             </p>
-            <p>
+            <p className="break-all">
               {USE_MOCK_API
-                ? 'UI preview uses local sample data. No login gate is simulated until Simple JWT is wired.'
-                : 'Connected to live Django REST Framework endpoints.'}
+                ? 'UI preview uses local sample data.'
+                : isAuthenticated
+                  ? user?.email || 'Authenticated mechanic session'
+                  : 'Connected to live Django REST Framework endpoints.'}
             </p>
           </div>
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={logout}
+              className="flex items-center gap-2 text-xs font-medium text-[#A3A3A3] hover:text-red-400 transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          )}
           <Link
             to="/"
             className="flex items-center gap-2 text-xs font-medium text-[#FACC15] hover:text-white transition-colors pt-1"

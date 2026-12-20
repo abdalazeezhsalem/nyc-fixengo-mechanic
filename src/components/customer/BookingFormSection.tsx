@@ -10,6 +10,8 @@ import {
   isValidNycZip,
   validateBookingPayload,
 } from '../../utils/bookingValidation';
+import { useAuth } from '../../context/AuthContext';
+import { BOOKING_STATUS_LABELS } from '../../types';
 import type { BookingFieldErrors } from '../../utils/bookingValidation';
 import type { BookingPayload, BookingRecord, ServiceItem } from '../../types';
 
@@ -52,11 +54,24 @@ export function BookingFormSection({
   preselectedServiceId,
   preselectedBoroughHint,
 }: BookingFormSectionProps) {
+  const { user, isAuthenticated, role } = useAuth();
   const [form, setForm] = useState<BookingPayload>(() => createEmptyForm());
   const [errors, setErrors] = useState<BookingFieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<BookingRecord | null>(null);
+
+  useEffect(() => {
+    if (isAuthenticated && role === 'CUSTOMER' && user) {
+      const fullName = `${user.firstName} ${user.lastName}`.trim();
+      if (fullName) {
+        setForm((prev) => ({
+          ...prev,
+          fullName: prev.fullName || fullName,
+        }));
+      }
+    }
+  }, [isAuthenticated, role, user]);
 
   useEffect(() => {
     if (preselectedServiceId) {
@@ -201,7 +216,9 @@ export function BookingFormSection({
 
                 <p className="text-sm text-[#D4D4D4] leading-relaxed mb-6">
                   Your service request has been recorded with status{' '}
-                  <strong className="text-[#FACC15] font-semibold">{confirmation.status}</strong>.
+                  <strong className="text-[#FACC15] font-semibold">
+                    {BOOKING_STATUS_LABELS[confirmation.status]}
+                  </strong>.
                   {USE_MOCK_API &&
                     ' In preview mode, this record is stored in the frontend mock adapter so you can review and manage it directly inside the Admin Dashboard.'}
                 </p>
@@ -247,13 +264,24 @@ export function BookingFormSection({
                   >
                     Submit Another Request
                   </button>
-                  <Link
-                    to="/admin/bookings"
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors"
-                  >
-                    <span>View in Admin Dashboard</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
+                  {role === 'CUSTOMER' && (
+                    <Link
+                      to="/my-bookings"
+                      className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors"
+                    >
+                      <span>View My Bookings</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  )}
+                  {(role === 'MECHANIC' || USE_MOCK_API) && (
+                    <Link
+                      to="/admin/bookings"
+                      className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors"
+                    >
+                      <span>View in Admin Dashboard</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  )}
                 </div>
               </div>
             ) : (
@@ -393,10 +421,15 @@ export function BookingFormSection({
                       <option value="">Select a service...</option>
                       {services.map((srv) => (
                         <option key={srv.id} value={srv.id}>
-                          {srv.name} ({srv.estimatedDuration})
+                          {srv.estimatedDuration ? `${srv.name} (${srv.estimatedDuration})` : srv.name}
                         </option>
                       ))}
                     </select>
+                    {services.length === 0 && (
+                      <p className="mt-1.5 text-xs text-amber-300">
+                        No services are currently available. Please try refreshing once the backend is running.
+                      </p>
+                    )}
                     {errors.requestedServiceId && (
                       <p className="mt-1.5 text-xs text-red-400">{errors.requestedServiceId}</p>
                     )}

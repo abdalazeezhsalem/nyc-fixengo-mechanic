@@ -1,91 +1,78 @@
-# NYC Mobile Mechanic — Backend Architecture Plan (Django REST Framework)
+# NYC Mobile Mechanic — Backend (Django REST Framework)
 
-> **Status:** Not yet implemented. The React frontend currently runs against a client-side mock adapter (`src/services/mockAdapter.ts`) when `VITE_USE_MOCK_API="true"`. No Express/Node.js backend or Firebase/Supabase database is used for application logic.
+Standalone Django 6.1 + DRF + Simple JWT + PostgreSQL backend conforming to the shared `/api` contract.
 
-## Planned Directory Layout
+## Apps
 
-When separating into a full repository (`nyc-mobile-mechanic/`), move the React app into `frontend/` and initialize this standalone Django project inside `backend/`:
+- `accounts` — Custom `User` model (`CUSTOMER` / `MECHANIC`), case-insensitive unique email constraint, JWT login/refresh with rotation and blacklisting, customer registration, and `/auth/me/`
+- `services` — Automotive service catalog (`GET` public, `POST`/`PATCH`/`DELETE` mechanic only, `409` when referenced by bookings)
+- `bookings` — Booking creation (public, throttled), mechanic CRUD with `status` transition state machine and `reference_code` generation, aggregate stats, and customer-only history
+- `customers` — Mechanic-only customer directory derived from bookings grouped by normalized phone digits
+- `settings_app` — Singleton `BusinessSettings` and read-only published `Testimonial` records
 
-```text
-nyc-mobile-mechanic/
-├── frontend/                   # This React + TypeScript + Vite + Tailwind app
-└── backend/                    # Standalone Django REST Framework project
-    ├── config/
-    │   ├── settings/
-    │   │   ├── base.py
-    │   │   ├── local.py
-    │   │   └── production.py
-    │   ├── urls.py             # /api/, /api/auth/, /api/schema/, /api/docs/
-    │   └── wsgi.py
-    ├── apps/
-    │   ├── accounts/           # Custom User model & Simple JWT views
-    │   ├── bookings/           # Booking model, status transitions, django-filter
-    │   ├── services/           # Automotive service catalog CRUD
-    │   ├── customers/          # Customer directory & vehicle history
-    │   └── settings_app/       # Editable business contact details & hours
-    ├── manage.py
-    ├── requirements.txt
-    └── .env.example
+## Environment Variables
+
+Copy `backend/.env.example` to `backend/.env` and configure:
+
+- `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `SECURE_PROXY_SSL_HEADER_ENABLED`
+- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`
+- `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `DEFAULT_FROM_EMAIL` (used when `DEBUG=False` via Django 6.1 `MAILERS`)
+
+## Local Setup
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser  # Requires email; assigns role=MECHANIC
+python manage.py runserver 8000
 ```
 
-## Required Python Packages
+> **Before migrating an existing database:** ensure no users have empty or case-insensitively duplicate emails. Migration `accounts.0002_user_email_unique_ci` fails loudly with the offending rows instead of modifying data.
 
-```text
-Django>=5.1,<6.0
-djangorestframework>=3.15
-djangorestframework-simplejwt>=5.3
-django-cors-headers>=4.4
-django-filter>=24.3
-drf-spectacular>=0.27
-psycopg[binary]>=3.2
-python-dotenv>=1.0
-```
+## REST API Contract (`/api`)
 
-## Planned REST API Contract
+### Auth
+- `POST /api/auth/token/` — Mechanic login (`{email, password}` → `{access, refresh}`)
+- `POST /api/auth/login/` — Deprecated alias for `/api/auth/token/`
+- `POST /api/auth/token/refresh/` — Refresh access token with rotation + blacklist
+- `POST /api/auth/register/` — Customer registration
+- `POST /api/auth/customer/login/` — Customer login
+- `GET /api/auth/me/` — Current authenticated user profile
 
-### Authentication (Simple JWT)
-- `POST /api/auth/token/` — Obtain access & refresh tokens
-- `POST /api/auth/token/refresh/` — Refresh expired access token
+### Services
+- `GET /api/services/?is_active=true` — Public list (plain array)
+- `POST /api/services/` — Mechanic create
+- `GET /api/services/{id}/` — Public retrieve
+- `PATCH /api/services/{id}/` — Mechanic update
+- `DELETE /api/services/{id}/` — Mechanic delete (`409` if referenced by bookings)
 
-### Public Endpoints
-- `GET /api/services/?is_active=true` — List active automotive services
-- `GET /api/settings/` — Retrieve public business contact placeholders & hours
-- `GET /api/testimonials/` — Retrieve verified published customer reviews
-- `POST /api/bookings/` — Submit a new mobile service booking request
+### Bookings
+- `POST /api/bookings/` — Public create (throttled `10/hour`; attaches customer only if authenticated as `CUSTOMER`)
+- `GET /api/bookings/` — Mechanic list (`status`, `search`, `preferred_date`; plain array)
+- `GET /api/bookings/{id}/` — Mechanic retrieve
+- `PATCH /api/bookings/{id}/` — Mechanic update (`status`, `admin_notes`, `preferred_date`, `preferred_time` only)
+- `DELETE /api/bookings/{id}/` — Mechanic delete
+- `GET /api/bookings/stats/` — Mechanic aggregate counts
+- `GET /api/bookings/my-bookings/` — Authenticated customer's own bookings
 
-### Admin Endpoints (JWT Required: `Authorization: Bearer <access_token>`)
-- `GET /api/bookings/` — Paginated/filterable booking list (`status`, `search`, `preferred_date`, `zip_code`)
-- `GET /api/bookings/{id}/` — Retrieve single booking detail
-- `PATCH /api/bookings/{id}/` — Update booking status or admin notes
-- `DELETE /api/bookings/{id}/` — Remove a booking record
-- `GET /api/bookings/stats/` — Aggregate counts (Total, Pending, Confirmed, Completed)
-- `GET /api/customers/` — Customer directory with booking counts
-- `GET /api/customers/{id}/` — Customer detail and booking history
-- `POST /api/services/` — Create service catalog item
-- `PATCH /api/services/{id}/` — Edit or toggle service availability
-- `DELETE /api/services/{id}/` — Delete service catalog item
-- `PATCH /api/settings/` — Update business contact info and hours
+### Customers, Settings & Testimonials
+- `GET /api/customers/` — Mechanic-only directory grouped by normalized phone digits
+- `GET /api/settings/` — Public singleton business settings
+- `PATCH /api/settings/` — Mechanic update business settings
+- `GET /api/testimonials/` — Public list of published testimonials
 
-### OpenAPI / Swagger Docs
-- `GET /api/schema/` — OpenAPI 3.0 schema (`drf-spectacular`)
+### OpenAPI Documentation
+- `GET /api/schema/` — OpenAPI schema
 - `GET /api/docs/` — Swagger UI
 
-## Local Setup Next Steps
+## Checks & Tests
 
-1. Create a virtual environment and install dependencies:
-   ```bash
-   python -m venv .venv && source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-2. Configure PostgreSQL and `.env` (`DATABASE_URL`, `DJANGO_SECRET_KEY`, `CORS_ALLOWED_ORIGINS=http://localhost:3000`).
-3. Run migrations and create an admin superuser:
-   ```bash
-   python manage.py migrate
-   python manage.py createsuperuser
-   python manage.py runserver 8000
-   ```
-4. Update frontend `.env`:
-   ```env
-   VITE_API_BASE_URL="http://127.0.0.1:8000/api"
-   VITE_USE_MOCK_API="false"
-   ```
+```bash
+python manage.py makemigrations --check
+python manage.py test --settings=config.settings_test
+DEBUG=False python manage.py check --deploy
+python manage.py spectacular --validate --file /dev/null
+```

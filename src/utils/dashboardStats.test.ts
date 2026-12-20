@@ -11,14 +11,14 @@ import type { BookingRecord } from '../types';
 
 const sampleBookings: BookingRecord[] = [
   {
-    id: 'bk-1',
+    id: '1',
     referenceCode: 'NYC-1001',
     fullName: 'Taylor Brooks',
     phoneNumber: '(718) 555-0101',
     vehicleMake: 'Toyota',
     vehicleModel: 'Camry',
     vehicleYear: 2018,
-    requestedServiceId: 'srv-1',
+    requestedServiceId: '1',
     requestedServiceName: 'Battery & Alternator',
     problemDescription: 'Car clicks when turning the key.',
     serviceAddress: '120 Court St, Brooklyn',
@@ -31,14 +31,14 @@ const sampleBookings: BookingRecord[] = [
     updatedAt: '2026-12-19T10:00:00Z',
   },
   {
-    id: 'bk-2',
+    id: '2',
     referenceCode: 'NYC-1002',
     fullName: 'Taylor Brooks',
     phoneNumber: '(718) 555-0101',
     vehicleMake: 'Toyota',
     vehicleModel: 'RAV4',
     vehicleYear: 2021,
-    requestedServiceId: 'srv-2',
+    requestedServiceId: '2',
     requestedServiceName: 'Oil & Filter Change',
     problemDescription: 'Routine 5,000 mile oil service.',
     serviceAddress: '125 Court St, Brooklyn',
@@ -51,14 +51,14 @@ const sampleBookings: BookingRecord[] = [
     updatedAt: '2026-12-19T12:00:00Z',
   },
   {
-    id: 'bk-3',
+    id: '3',
     referenceCode: 'NYC-1003',
     fullName: 'Devon Reed',
     phoneNumber: '(212) 555-0192',
     vehicleMake: 'Ford',
     vehicleModel: 'Escape',
     vehicleYear: 2017,
-    requestedServiceId: 'srv-3',
+    requestedServiceId: '3',
     requestedServiceName: 'Brake Pad & Rotor Service',
     problemDescription: 'Rear brake vibration during highway braking.',
     serviceAddress: '310 W 42nd St, Manhattan',
@@ -77,14 +77,20 @@ test('computes accurate dashboard status counts', () => {
   assert.equal(stats.totalBookings, 3);
   assert.equal(stats.pendingBookings, 1);
   assert.equal(stats.confirmedBookings, 1);
+  assert.equal(stats.onTheWayBookings, 0);
+  assert.equal(stats.inProgressBookings, 0);
   assert.equal(stats.completedJobs, 1);
   assert.equal(stats.cancelledBookings, 0);
 });
 
-test('filters bookings by status and search term', () => {
+test('filters bookings by status, preferred date, and search term', () => {
   assert.equal(
     filterBookings(sampleBookings, { status: BookingStatus.CONFIRMED }).length,
     1
+  );
+  assert.equal(
+    filterBookings(sampleBookings, { preferredDate: '2026-12-22' })[0].referenceCode,
+    'NYC-1002'
   );
   assert.equal(
     filterBookings(sampleBookings, { search: '10036' })[0].referenceCode,

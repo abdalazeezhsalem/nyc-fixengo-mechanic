@@ -1,18 +1,28 @@
 import { apiClient } from './api';
 import { API_ENDPOINTS, USE_MOCK_API } from './config';
+import {
+  mapBookingFromApi,
+  mapBookingPatchToApi,
+  mapBookingToCreatePayload,
+  mapStatsFromApi,
+  toNumericId,
+} from './mappers';
 import { mockAdapter } from './mockAdapter';
 import type {
   BookingFilters,
   BookingPayload,
   BookingRecord,
+  BookingUpdatePatch,
   DashboardStats,
 } from '../types';
+import type { ApiBooking, ApiStats } from '../types/api';
 
 export const bookingsService = {
   async list(filters: BookingFilters = {}): Promise<BookingRecord[]> {
     if (USE_MOCK_API) {
       return mockAdapter.listBookings(filters);
     }
+
     const params: Record<string, string> = {};
     if (filters.status && filters.status !== 'ALL') {
       params.status = filters.status;
@@ -20,64 +30,74 @@ export const bookingsService = {
     if (filters.search?.trim()) {
       params.search = filters.search.trim();
     }
-    if (filters.preferredDate) {
-      params.preferred_date = filters.preferredDate;
+    if (filters.preferredDate?.trim()) {
+      params.preferred_date = filters.preferredDate.trim();
     }
-    const { data } = await apiClient.get<BookingRecord[]>(API_ENDPOINTS.bookings, { params });
-    return data;
+
+    const { data } = await apiClient.get<ApiBooking[]>(API_ENDPOINTS.bookings, { params });
+    return data.map(mapBookingFromApi);
+  },
+
+  async get(id: string): Promise<BookingRecord> {
+    if (USE_MOCK_API) {
+      const list = await mockAdapter.listBookings({});
+      const found = list.find((b) => b.id === id);
+      if (!found) {
+        throw new Error('Booking record not found.');
+      }
+      return found;
+    }
+
+    const numericId = toNumericId(id);
+    const { data } = await apiClient.get<ApiBooking>(
+      API_ENDPOINTS.bookingDetail(String(numericId))
+    );
+    return mapBookingFromApi(data);
   },
 
   async stats(): Promise<DashboardStats> {
     if (USE_MOCK_API) {
       return mockAdapter.getBookingStats();
     }
-    const { data } = await apiClient.get<DashboardStats>(API_ENDPOINTS.bookingStats);
-    return data;
+    const { data } = await apiClient.get<ApiStats>(API_ENDPOINTS.bookingStats);
+    return mapStatsFromApi(data);
+  },
+
+  async listMyBookings(): Promise<BookingRecord[]> {
+    if (USE_MOCK_API) {
+      throw new Error('Customer booking history requires live Django API mode (VITE_USE_MOCK_API=false).');
+    }
+    const { data } = await apiClient.get<ApiBooking[]>(API_ENDPOINTS.myBookings);
+    return data.map(mapBookingFromApi);
   },
 
   async create(payload: BookingPayload): Promise<BookingRecord> {
     if (USE_MOCK_API) {
       return mockAdapter.createBooking(payload);
     }
-    const { data } = await apiClient.post<BookingRecord>(API_ENDPOINTS.bookings, {
-      full_name: payload.fullName,
-      phone_number: payload.phoneNumber,
-      vehicle_make: payload.vehicleMake,
-      vehicle_model: payload.vehicleModel,
-      vehicle_year: Number(payload.vehicleYear),
-      requested_service: payload.requestedServiceId,
-      problem_description: payload.problemDescription,
-      service_address: payload.serviceAddress,
-      zip_code: payload.zipCode,
-      preferred_date: payload.preferredDate,
-      preferred_time: payload.preferredTime,
-    });
-    return data;
+    const body = mapBookingToCreatePayload(payload);
+    const { data } = await apiClient.post<ApiBooking>(API_ENDPOINTS.bookings, body);
+    return mapBookingFromApi(data);
   },
 
-  async update(
-    id: string,
-    patch: Partial<Pick<BookingRecord, 'status' | 'adminNotes' | 'preferredDate' | 'preferredTime'>>
-  ): Promise<BookingRecord> {
+  async update(id: string, patch: BookingUpdatePatch): Promise<BookingRecord> {
     if (USE_MOCK_API) {
       return mockAdapter.updateBooking(id, patch);
     }
-    const { data } = await apiClient.patch<BookingRecord>(
-      API_ENDPOINTS.bookingDetail(id),
-      {
-        ...(patch.status ? { status: patch.status } : {}),
-        ...(patch.adminNotes !== undefined ? { admin_notes: patch.adminNotes } : {}),
-        ...(patch.preferredDate ? { preferred_date: patch.preferredDate } : {}),
-        ...(patch.preferredTime ? { preferred_time: patch.preferredTime } : {}),
-      }
+    const numericId = toNumericId(id);
+    const body = mapBookingPatchToApi(patch);
+    const { data } = await apiClient.patch<ApiBooking>(
+      API_ENDPOINTS.bookingDetail(String(numericId)),
+      body
     );
-    return data;
+    return mapBookingFromApi(data);
   },
 
   async remove(id: string): Promise<void> {
     if (USE_MOCK_API) {
       return mockAdapter.deleteBooking(id);
     }
-    await apiClient.delete(API_ENDPOINTS.bookingDetail(id));
+    const numericId = toNumericId(id);
+    await apiClient.delete(API_ENDPOINTS.bookingDetail(String(numericId)));
   },
 };

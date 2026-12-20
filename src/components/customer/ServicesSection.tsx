@@ -106,7 +106,8 @@ export function ServicesSection({
 
                 <div className="flex items-center justify-between gap-2 pt-4 border-t border-white/10 text-xs text-[#A3A3A3]">
                   <span className="tabular-nums">
-                    {service.estimatedDuration} · {service.priceNote}
+                    {[service.estimatedDuration, service.priceNote].filter(Boolean).join(' · ') ||
+                      'Quote on request'}
                   </span>
                   <ArrowUpRight
                     className="h-4 w-4 text-[#A3A3A3] group-hover:text-[#FACC15] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0"
@@ -120,7 +121,7 @@ export function ServicesSection({
 
         {!isLoading && !error && services.length === 0 && (
           <div className="border border-white/10 bg-[#111111] p-10 text-center text-sm text-[#A3A3A3]">
-            No active services are currently listed. Add services from the Admin Dashboard.
+            No active services are currently listed.
           </div>
         )}
       </div>

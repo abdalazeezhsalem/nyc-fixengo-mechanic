@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 interface NavbarProps {
   onBookClick: () => void;
@@ -15,10 +17,11 @@ const NAV_LINKS = [
 
 export function Navbar({ onBookClick }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isAuthenticated, role, logout } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 h-16 bg-[#111111]/95 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-6">
         {/* Zone 1: Single-element brand wordmark */}
         <a
           href="#top"
@@ -27,10 +30,10 @@ export function Navbar({ onBookClick }: NavbarProps) {
           NYC MOBILE MECHANIC
         </a>
 
-        {/* Zone 2: 5 concise single-line nav links */}
+        {/* Zone 2: Concise single-line nav links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-[#A3A3A3]"
+          className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#A3A3A3]"
         >
           {NAV_LINKS.map((link) => (
             <a
@@ -43,8 +46,42 @@ export function Navbar({ onBookClick }: NavbarProps) {
           ))}
         </nav>
 
-        {/* Zone 3: 1 primary action */}
+        {/* Zone 3: Auth link + primary action */}
         <div className="flex items-center gap-3 shrink-0">
+          {isAuthenticated && role === 'CUSTOMER' && (
+            <>
+              <Link
+                to="/my-bookings"
+                className="hidden md:inline-flex text-xs font-medium text-white hover:text-[#FACC15] transition-colors whitespace-nowrap"
+              >
+                My Bookings
+              </Link>
+              <button
+                type="button"
+                onClick={logout}
+                className="hidden md:inline-flex text-xs font-medium text-[#A3A3A3] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Sign Out
+              </button>
+            </>
+          )}
+          {isAuthenticated && role === 'MECHANIC' && (
+            <Link
+              to="/admin"
+              className="hidden md:inline-flex text-xs font-medium text-white hover:text-[#FACC15] transition-colors whitespace-nowrap"
+            >
+              Dashboard
+            </Link>
+          )}
+          {!isAuthenticated && (
+            <Link
+              to="/login"
+              className="hidden md:inline-flex text-xs font-medium text-[#A3A3A3] hover:text-white transition-colors whitespace-nowrap"
+            >
+              Sign In
+            </Link>
+          )}
+
           <button
             type="button"
             onClick={onBookClick}
@@ -81,6 +118,45 @@ export function Navbar({ onBookClick }: NavbarProps) {
               {link.label}
             </a>
           ))}
+          {isAuthenticated && role === 'CUSTOMER' && (
+            <>
+              <Link
+                to="/my-bookings"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-3 text-base font-medium text-white hover:text-[#FACC15] border-b border-white/5 transition-colors"
+              >
+                My Bookings
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  logout();
+                }}
+                className="py-3 text-left text-base font-medium text-[#A3A3A3] hover:text-white border-b border-white/5 transition-colors cursor-pointer"
+              >
+                Sign Out
+              </button>
+            </>
+          )}
+          {isAuthenticated && role === 'MECHANIC' && (
+            <Link
+              to="/admin"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-3 text-base font-medium text-white hover:text-[#FACC15] border-b border-white/5 transition-colors"
+            >
+              Mechanic Dashboard
+            </Link>
+          )}
+          {!isAuthenticated && (
+            <Link
+              to="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-3 text-base font-medium text-white hover:text-[#FACC15] border-b border-white/5 transition-colors"
+            >
+              Sign In
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => {

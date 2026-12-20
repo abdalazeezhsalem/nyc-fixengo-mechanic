@@ -6,7 +6,7 @@ import {
   XCircle,
   CalendarCheck,
 } from 'lucide-react';
-import { BookingStatus } from '../../types';
+import { BOOKING_STATUS_LABELS, BookingStatus } from '../../types';
 
 interface StatusLabelProps {
   status: BookingStatus;
@@ -57,7 +57,7 @@ export function StatusLabel({ status }: StatusLabelProps) {
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${colorClass}`}>
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span>{status}</span>
+      <span>{BOOKING_STATUS_LABELS[status]}</span>
     </span>
   );
 }

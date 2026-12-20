@@ -1,19 +1,15 @@
 from django.urls import path
-from .views.booking_views import (
-    BookingCreateView,
-    BookingListView
-)
 
 from .views.booking_views import (
-    BookingCreateView,
-    BookingListView,
-    CustomerBookingListView ,
-BookingStatusUpdateView,
+    BookingDetailView,
+    BookingListCreateView,
+    BookingStatsView,
+    CustomerBookingListView,
 )
 
 urlpatterns = [
-    path("", BookingCreateView.as_view(), name="booking-create"),
-    path("list/", BookingListView.as_view(), name="booking-list"),
-    path("my-bookings/",CustomerBookingListView.as_view(),name="customer-bookings"),
-    path("<int:booking_id>/status/",BookingStatusUpdateView.as_view(),name="booking-status-update"),
+    path("", BookingListCreateView.as_view(), name="booking-list-create"),
+    path("stats/", BookingStatsView.as_view(), name="booking-stats"),
+    path("my-bookings/", CustomerBookingListView.as_view(), name="customer-bookings"),
+    path("<int:pk>/", BookingDetailView.as_view(), name="booking-detail"),
 ]

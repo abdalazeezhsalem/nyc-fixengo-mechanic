@@ -1,4 +1,5 @@
 from rest_framework import serializers
+
 from ..models import User
 
 
@@ -11,7 +12,6 @@ class UserSerializer(serializers.ModelSerializer):
             "email",
             "first_name",
             "last_name",
-            "phone",
             "role",
         ]
         read_only_fields = ["id", "role"]

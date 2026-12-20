@@ -15,20 +15,32 @@ export function usePublicData() {
   const load = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    try {
-      const [srvList, bizSettings, reviewList] = await Promise.all([
-        servicesService.list(true),
-        settingsService.get(),
-        settingsService.listTestimonials(),
-      ]);
-      setServices(srvList);
-      setSettings(bizSettings);
-      setTestimonials(reviewList);
-    } catch (err) {
-      setError(normalizeApiError(err).message);
-    } finally {
-      setIsLoading(false);
+    const [servicesResult, settingsResult, testimonialsResult] = await Promise.allSettled([
+      servicesService.list(true),
+      settingsService.get(),
+      settingsService.listTestimonials(),
+    ]);
+
+    if (servicesResult.status === 'fulfilled') {
+      setServices(servicesResult.value);
+    } else {
+      setServices([]);
+      setError(normalizeApiError(servicesResult.reason).message);
     }
+
+    if (settingsResult.status === 'fulfilled') {
+      setSettings(settingsResult.value);
+    } else {
+      setSettings(DEFAULT_SETTINGS);
+    }
+
+    if (testimonialsResult.status === 'fulfilled') {
+      setTestimonials(testimonialsResult.value);
+    } else {
+      setTestimonials([]);
+    }
+
+    setIsLoading(false);
   }, []);
 
   useEffect(() => {

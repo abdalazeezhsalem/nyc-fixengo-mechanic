@@ -1,8 +1,9 @@
-import { BookingStatus } from '../types';
+import { BookingStatus, getAllowedNextStatuses } from '../types';
 import type {
   BookingFilters,
   BookingPayload,
   BookingRecord,
+  BookingUpdatePatch,
   BoroughArea,
   BusinessSettings,
   CustomerSummary,
@@ -19,9 +20,9 @@ import {
 import { getLocalTodayIso } from '../utils/bookingValidation';
 
 const STORAGE_KEYS = {
-  bookings: 'nyc_mm_mock_bookings_v1',
-  services: 'nyc_mm_mock_services_v1',
-  settings: 'nyc_mm_mock_settings_v1',
+  bookings: 'nyc_mm_mock_bookings_v2',
+  services: 'nyc_mm_mock_services_v2',
+  settings: 'nyc_mm_mock_settings_v2',
 } as const;
 
 export const NYC_BOROUGH_AREAS: BoroughArea[] = [
@@ -167,6 +168,22 @@ function addDaysIso(baseIso: string, offsetDays: number): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
     dt.getDate()
   ).padStart(2, '0')}`;
+}
+
+export function computeNextReferenceCode(
+  bookings: Pick<BookingRecord, 'referenceCode'>[]
+): string {
+  let maxNumber = 1000;
+  for (const booking of bookings) {
+    const match = /^NYC-(\d+)$/.exec(booking.referenceCode.trim());
+    if (match) {
+      const parsed = Number(match[1]);
+      if (Number.isInteger(parsed) && parsed > maxNumber) {
+        maxNumber = parsed;
+      }
+    }
+  }
+  return `NYC-${maxNumber + 1}`;
 }
 
 function buildInitialSampleBookings(): BookingRecord[] {
@@ -325,7 +342,7 @@ function delay(ms = 220): Promise<void> {
 
 function loadBookings(): BookingRecord[] {
   const existing = readStorage<BookingRecord[] | null>(STORAGE_KEYS.bookings, null);
-  if (existing && Array.isArray(existing)) return existing;
+  if (existing && Array.isArray(existing)) return existing.map((b) => ({ ...b }));
   const seeded = buildInitialSampleBookings();
   writeStorage(STORAGE_KEYS.bookings, seeded);
   return seeded;
@@ -333,22 +350,24 @@ function loadBookings(): BookingRecord[] {
 
 function loadServices(): ServiceItem[] {
   const existing = readStorage<ServiceItem[] | null>(STORAGE_KEYS.services, null);
-  if (existing && Array.isArray(existing)) return existing;
-  writeStorage(STORAGE_KEYS.services, DEFAULT_SERVICES);
-  return DEFAULT_SERVICES;
+  if (existing && Array.isArray(existing)) return existing.map((s) => ({ ...s }));
+  const cloned = DEFAULT_SERVICES.map((s) => ({ ...s }));
+  writeStorage(STORAGE_KEYS.services, cloned);
+  return cloned;
 }
 
 function loadSettings(): BusinessSettings {
   const existing = readStorage<BusinessSettings | null>(STORAGE_KEYS.settings, null);
-  if (existing && typeof existing === 'object') return existing;
-  writeStorage(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
-  return DEFAULT_SETTINGS;
+  if (existing && typeof existing === 'object') return { ...existing };
+  const cloned = { ...DEFAULT_SETTINGS };
+  writeStorage(STORAGE_KEYS.settings, cloned);
+  return cloned;
 }
 
 export const mockAdapter = {
   async listBookings(filters: BookingFilters = {}): Promise<BookingRecord[]> {
     await delay(240);
-    const all = loadBookings().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const all = [...loadBookings()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return filterBookings(all, filters);
   },
 
@@ -360,18 +379,19 @@ export const mockAdapter = {
   async createBooking(payload: BookingPayload): Promise<BookingRecord> {
     await delay(360);
     const bookings = loadBookings();
-    const nextNumber = 1001 + bookings.length + Math.floor(Math.random() * 20);
+    const services = loadServices();
+    const matchedService = services.find((s) => s.id === payload.requestedServiceId);
     const now = new Date().toISOString();
     const created: BookingRecord = {
       id: `bk-${Date.now()}`,
-      referenceCode: `NYC-${nextNumber}`,
+      referenceCode: computeNextReferenceCode(bookings),
       fullName: payload.fullName.trim(),
       phoneNumber: payload.phoneNumber.trim(),
       vehicleMake: payload.vehicleMake.trim(),
       vehicleModel: payload.vehicleModel.trim(),
       vehicleYear: Number(payload.vehicleYear),
       requestedServiceId: payload.requestedServiceId,
-      requestedServiceName: payload.requestedServiceName,
+      requestedServiceName: matchedService?.name ?? payload.requestedServiceName,
       problemDescription: payload.problemDescription.trim(),
       serviceAddress: payload.serviceAddress.trim(),
       zipCode: payload.zipCode.trim(),
@@ -387,18 +407,22 @@ export const mockAdapter = {
     return created;
   },
 
-  async updateBooking(
-    id: string,
-    patch: Partial<Pick<BookingRecord, 'status' | 'adminNotes' | 'preferredDate' | 'preferredTime'>>
-  ): Promise<BookingRecord> {
+  async updateBooking(id: string, patch: BookingUpdatePatch): Promise<BookingRecord> {
     await delay(200);
     const bookings = loadBookings();
     const idx = bookings.findIndex((b) => b.id === id);
     if (idx === -1) {
       throw new Error('Booking record not found.');
     }
+    const current = bookings[idx];
+    if (patch.status !== undefined && patch.status !== current.status) {
+      const allowed = getAllowedNextStatuses(current.status);
+      if (!allowed.includes(patch.status)) {
+        throw new Error(`Cannot change from ${current.status} to ${patch.status}.`);
+      }
+    }
     const updated: BookingRecord = {
-      ...bookings[idx],
+      ...current,
       ...patch,
       updatedAt: new Date().toISOString(),
     };
@@ -415,7 +439,9 @@ export const mockAdapter = {
 
   async listServices(activeOnly = false): Promise<ServiceItem[]> {
     await delay(160);
-    const list = loadServices().sort((a, b) => a.displayOrder - b.displayOrder);
+    const list = [...loadServices()].sort(
+      (a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name)
+    );
     return activeOnly ? list.filter((s) => s.isActive) : list;
   },
 
@@ -424,8 +450,13 @@ export const mockAdapter = {
     const list = loadServices();
     const created: ServiceItem = {
       id: `srv-${Date.now()}`,
-      ...payload,
-      displayOrder: list.length + 1,
+      name: payload.name.trim(),
+      category: payload.category.trim(),
+      shortDescription: payload.shortDescription.trim(),
+      estimatedDuration: payload.estimatedDuration.trim(),
+      priceNote: payload.priceNote.trim(),
+      isActive: payload.isActive,
+      displayOrder: payload.displayOrder ?? list.length + 1,
     };
     writeStorage(STORAGE_KEYS.services, [...list, created]);
     return created;
@@ -444,6 +475,12 @@ export const mockAdapter = {
 
   async deleteService(id: string): Promise<void> {
     await delay(180);
+    const referencing = loadBookings().some((b) => b.requestedServiceId === id);
+    if (referencing) {
+      throw new Error(
+        'Cannot delete this service because existing bookings reference it. Deactivate it instead.'
+      );
+    }
     writeStorage(
       STORAGE_KEYS.services,
       loadServices().filter((s) => s.id !== id)
@@ -475,7 +512,10 @@ export const mockAdapter = {
 
   resetSampleData(): void {
     writeStorage(STORAGE_KEYS.bookings, buildInitialSampleBookings());
-    writeStorage(STORAGE_KEYS.services, DEFAULT_SERVICES);
-    writeStorage(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
+    writeStorage(
+      STORAGE_KEYS.services,
+      DEFAULT_SERVICES.map((s) => ({ ...s }))
+    );
+    writeStorage(STORAGE_KEYS.settings, { ...DEFAULT_SETTINGS });
   },
 };

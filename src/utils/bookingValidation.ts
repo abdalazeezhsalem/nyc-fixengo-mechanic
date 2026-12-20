@@ -18,7 +18,7 @@ export function validateBookingPayload(
 
   const phoneDigits = normalizePhoneDigits(payload.phoneNumber);
   if (phoneDigits.length < 10 || phoneDigits.length > 15) {
-    errors.phoneNumber = 'Enter a valid 10-digit US phone number.';
+    errors.phoneNumber = 'Enter a valid phone number (10–15 digits).';
   }
 
   if (payload.vehicleMake.trim().length < 2) {

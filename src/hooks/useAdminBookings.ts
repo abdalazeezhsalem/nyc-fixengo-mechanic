@@ -1,91 +1,121 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { bookingsService } from '../services/bookingsService';
 import { normalizeApiError } from '../services/api';
-import type { BookingFilters, BookingRecord, BookingStatus, DashboardStats } from '../types';
-import { computeDashboardStats } from '../utils/dashboardStats';
+import type {
+  BookingFilters,
+  BookingRecord,
+  BookingStatus,
+  BookingUpdatePatch,
+} from '../types';
+import { computeDashboardStats, filterBookings } from '../utils/dashboardStats';
 
-export function useAdminBookings(initialFilters: BookingFilters = { status: 'ALL', search: '' }) {
+export function useAdminBookings(
+  initialFilters: BookingFilters = { status: 'ALL', search: '', preferredDate: '' }
+) {
   const [allBookings, setAllBookings] = useState<BookingRecord[]>([]);
-  const [bookings, setBookings] = useState<BookingRecord[]>([]);
-  const [stats, setStats] = useState<DashboardStats>({
-    totalBookings: 0,
-    pendingBookings: 0,
-    confirmedBookings: 0,
-    completedJobs: 0,
-    onTheWayBookings: 0,
-    inProgressBookings: 0,
-    cancelledBookings: 0,
-  });
-  const [filters, setFilters] = useState<BookingFilters>(initialFilters);
+  const [statusFilter, setStatusFilterState] = useState<BookingStatus | 'ALL'>(
+    initialFilters.status ?? 'ALL'
+  );
+  const [searchInput, setSearchInput] = useState<string>(initialFilters.search ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState<string>(initialFilters.search ?? '');
+  const [preferredDate, setPreferredDateState] = useState<string>(
+    initialFilters.preferredDate ?? ''
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const latestRequestIdRef = useRef(0);
 
-  const fetchData = useCallback(async (activeFilters: BookingFilters) => {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [searchInput]);
+
+  const fetchData = useCallback(async () => {
+    const requestId = latestRequestIdRef.current + 1;
+    latestRequestIdRef.current = requestId;
     setIsLoading(true);
     setError(null);
     try {
-      const [filtered, fullList] = await Promise.all([
-        bookingsService.list(activeFilters),
-        bookingsService.list({}),
-      ]);
-      setBookings(filtered);
-      setAllBookings(fullList);
-      setStats(computeDashboardStats(fullList));
+      const list = await bookingsService.list({});
+      if (latestRequestIdRef.current !== requestId) return;
+      setAllBookings(list);
     } catch (err) {
+      if (latestRequestIdRef.current !== requestId) return;
+      setAllBookings([]);
       setError(normalizeApiError(err).message);
     } finally {
-      setIsLoading(false);
+      if (latestRequestIdRef.current === requestId) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void fetchData(filters);
-  }, [fetchData, filters]);
+    void fetchData();
+  }, [fetchData]);
 
-  const updateBooking = useCallback(
-    async (
-      id: string,
-      patch: Partial<Pick<BookingRecord, 'status' | 'adminNotes' | 'preferredDate' | 'preferredTime'>>
-    ) => {
-      const updated = await bookingsService.update(id, patch);
-      setAllBookings((prev) => {
-        const next = prev.map((b) => (b.id === id ? updated : b));
-        setStats(computeDashboardStats(next));
-        return next;
-      });
-      setBookings((prev) => {
-        const replaced = prev.map((b) => (b.id === id ? updated : b));
-        if (filters.status && filters.status !== 'ALL' && patch.status && patch.status !== filters.status) {
-          return replaced.filter((b) => b.id !== id);
-        }
-        return replaced;
-      });
-      return updated;
-    },
-    [filters.status]
+  const filters: BookingFilters = useMemo(
+    () => ({
+      status: statusFilter,
+      search: searchInput,
+      preferredDate,
+    }),
+    [statusFilter, searchInput, preferredDate]
   );
 
-  const deleteBooking = useCallback(async (id: string) => {
-    await bookingsService.remove(id);
-    setAllBookings((prev) => {
-      const next = prev.filter((b) => b.id !== id);
-      setStats(computeDashboardStats(next));
-      return next;
-    });
-    setBookings((prev) => prev.filter((b) => b.id !== id));
-  }, []);
+  const bookings = useMemo(
+    () =>
+      filterBookings(allBookings, {
+        status: statusFilter,
+        search: debouncedSearch,
+        preferredDate,
+      }),
+    [allBookings, statusFilter, debouncedSearch, preferredDate]
+  );
+
+  const stats = useMemo(() => computeDashboardStats(allBookings), [allBookings]);
+
+  const updateBooking = useCallback(
+    async (id: string, patch: BookingUpdatePatch): Promise<BookingRecord> => {
+      const updated = await bookingsService.update(id, patch);
+      await fetchData();
+      return updated;
+    },
+    [fetchData]
+  );
+
+  const deleteBooking = useCallback(
+    async (id: string): Promise<void> => {
+      await bookingsService.remove(id);
+      await fetchData();
+    },
+    [fetchData]
+  );
 
   const setStatusFilter = useCallback((status: BookingStatus | 'ALL') => {
-    setFilters((prev) => ({ ...prev, status }));
+    setStatusFilterState(status);
   }, []);
 
   const setSearch = useCallback((search: string) => {
-    setFilters((prev) => ({ ...prev, search }));
+    setSearchInput(search);
   }, []);
 
-  const refresh = useCallback(() => {
-    return fetchData(filters);
-  }, [fetchData, filters]);
+  const setPreferredDate = useCallback((nextDate: string) => {
+    setPreferredDateState(nextDate);
+  }, []);
+
+  const resetFilters = useCallback(() => {
+    setStatusFilterState('ALL');
+    setSearchInput('');
+    setDebouncedSearch('');
+    setPreferredDateState('');
+  }, []);
+
+  const refresh = useCallback(() => fetchData(), [fetchData]);
 
   return {
     allBookings,
@@ -96,6 +126,8 @@ export function useAdminBookings(initialFilters: BookingFilters = { status: 'ALL
     error,
     setStatusFilter,
     setSearch,
+    setPreferredDate,
+    resetFilters,
     updateBooking,
     deleteBooking,
     refresh,

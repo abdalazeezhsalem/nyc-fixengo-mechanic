@@ -1,10 +1,10 @@
 export enum BookingStatus {
-  PENDING = 'Pending',
-  CONFIRMED = 'Confirmed',
-  ON_THE_WAY = 'On The Way',
-  IN_PROGRESS = 'In Progress',
-  COMPLETED = 'Completed',
-  CANCELLED = 'Cancelled',
+  PENDING = 'PENDING',
+  CONFIRMED = 'CONFIRMED',
+  ON_THE_WAY = 'ON_THE_WAY',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
 }
 
 export const ALL_BOOKING_STATUSES: BookingStatus[] = [
@@ -16,6 +16,33 @@ export const ALL_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.CANCELLED,
 ];
 
+export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
+  [BookingStatus.PENDING]: 'Pending',
+  [BookingStatus.CONFIRMED]: 'Confirmed',
+  [BookingStatus.ON_THE_WAY]: 'On The Way',
+  [BookingStatus.IN_PROGRESS]: 'In Progress',
+  [BookingStatus.COMPLETED]: 'Completed',
+  [BookingStatus.CANCELLED]: 'Cancelled',
+};
+
+const ALLOWED_NEXT_STATUSES: Record<BookingStatus, BookingStatus[]> = {
+  [BookingStatus.PENDING]: [BookingStatus.CONFIRMED, BookingStatus.CANCELLED],
+  [BookingStatus.CONFIRMED]: [BookingStatus.ON_THE_WAY, BookingStatus.CANCELLED],
+  [BookingStatus.ON_THE_WAY]: [BookingStatus.IN_PROGRESS, BookingStatus.CANCELLED],
+  [BookingStatus.IN_PROGRESS]: [BookingStatus.COMPLETED, BookingStatus.CANCELLED],
+  [BookingStatus.COMPLETED]: [],
+  [BookingStatus.CANCELLED]: [],
+};
+
+export function getAllowedNextStatuses(status: BookingStatus): BookingStatus[] {
+  return [...ALLOWED_NEXT_STATUSES[status]];
+}
+
+/**
+ * Domain models normalize numeric backend integer IDs to strings so React keys,
+ * <select> values, and mock adapter records share one consistent identifier type.
+ * Mappers convert string IDs back to integers on outgoing live API payloads.
+ */
 export interface ServiceItem {
   id: string;
   name: string;
@@ -34,6 +61,7 @@ export interface ServicePayload {
   estimatedDuration: string;
   priceNote: string;
   isActive: boolean;
+  displayOrder?: number;
 }
 
 export interface BookingPayload {
@@ -72,6 +100,10 @@ export interface BookingRecord {
   updatedAt: string;
   isSampleRecord?: boolean;
 }
+
+export type BookingUpdatePatch = Partial<
+  Pick<BookingRecord, 'status' | 'adminNotes' | 'preferredDate' | 'preferredTime'>
+>;
 
 export interface BookingFilters {
   status?: BookingStatus | 'ALL';
@@ -137,4 +169,24 @@ export interface ApiErrorShape {
   message: string;
   status?: number;
   fieldErrors?: Record<string, string>;
+}
+
+export type UserRole = 'CUSTOMER' | 'MECHANIC';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+}
+
+export interface CustomerRegisterPayload {
+  username: string;
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
 }

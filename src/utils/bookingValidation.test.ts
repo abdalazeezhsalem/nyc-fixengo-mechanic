@@ -13,7 +13,7 @@ const validPayload: BookingPayload = {
   vehicleMake: 'Honda',
   vehicleModel: 'Civic',
   vehicleYear: '2019',
-  requestedServiceId: 'srv-brakes',
+  requestedServiceId: '1',
   requestedServiceName: 'Brake Pad & Rotor Service',
   problemDescription: 'Front brakes squeak loudly when stopping at low speed.',
   serviceAddress: '450 Bergen St, Brooklyn',
@@ -55,4 +55,56 @@ test('recognizes valid NYC borough ZIP codes', () => {
   assert.equal(isValidNycZip('10451'), true);
   assert.equal(isValidNycZip('10301'), true);
   assert.equal(isValidNycZip('90210'), false);
+  assert.equal(isValidNycZip('1121'), false);
+  assert.equal(isValidNycZip('112170'), false);
+});
+
+test('enforces phone digit boundaries (10 to 15 digits)', () => {
+  const nineDigits = validateBookingPayload({ ...validPayload, phoneNumber: '212555014' }, '2026-12-19');
+  assert.equal(nineDigits.phoneNumber, 'Enter a valid phone number (10–15 digits).');
+
+  const tenDigits = validateBookingPayload({ ...validPayload, phoneNumber: '2125550144' }, '2026-12-19');
+  assert.equal(tenDigits.phoneNumber, undefined);
+
+  const fifteenDigits = validateBookingPayload(
+    { ...validPayload, phoneNumber: '+123 456 789 012 345' },
+    '2026-12-19'
+  );
+  assert.equal(fifteenDigits.phoneNumber, undefined);
+
+  const sixteenDigits = validateBookingPayload(
+    { ...validPayload, phoneNumber: '1234567890123456' },
+    '2026-12-19'
+  );
+  assert.equal(sixteenDigits.phoneNumber, 'Enter a valid phone number (10–15 digits).');
+});
+
+test('enforces vehicle year boundaries (1960 to current year + 1)', () => {
+  const maxYear = new Date().getFullYear() + 1;
+
+  assert.ok(validateBookingPayload({ ...validPayload, vehicleYear: '1959' }, '2026-12-19').vehicleYear);
+  assert.equal(
+    validateBookingPayload({ ...validPayload, vehicleYear: '1960' }, '2026-12-19').vehicleYear,
+    undefined
+  );
+  assert.equal(
+    validateBookingPayload({ ...validPayload, vehicleYear: String(maxYear) }, '2026-12-19').vehicleYear,
+    undefined
+  );
+  assert.ok(
+    validateBookingPayload({ ...validPayload, vehicleYear: String(maxYear + 1) }, '2026-12-19')
+      .vehicleYear
+  );
+});
+
+test('rejects past dates and accepts same-day dates', () => {
+  assert.ok(
+    validateBookingPayload({ ...validPayload, preferredDate: '2026-12-18' }, '2026-12-19')
+      .preferredDate
+  );
+  assert.equal(
+    validateBookingPayload({ ...validPayload, preferredDate: '2026-12-19' }, '2026-12-19')
+      .preferredDate,
+    undefined
+  );
 });
