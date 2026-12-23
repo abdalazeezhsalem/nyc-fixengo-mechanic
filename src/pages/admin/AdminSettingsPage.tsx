@@ -62,7 +62,7 @@ export function AdminSettingsPage() {
   };
 
   const inputClass =
-    'w-full bg-[#111111] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]';
+    'w-full bg-[#0A1628] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]';
 
   return (
     <div className="space-y-8">
@@ -70,7 +70,7 @@ export function AdminSettingsPage() {
         <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-bold text-white tracking-tight">
           Settings
         </h2>
-        <p className="text-sm text-[#A3A3A3] mt-1">
+        <p className="text-sm text-[#B8C7DC] mt-1">
           Edit business contact placeholders and review Django REST API integration settings.
         </p>
       </div>
@@ -79,10 +79,10 @@ export function AdminSettingsPage() {
         {/* Business Profile Form */}
         <form
           onSubmit={handleSave}
-          className="lg:col-span-7 bg-[#1C1C1C] border border-white/10 p-6 sm:p-7 space-y-5"
+          className="lg:col-span-7 bg-[#10223D] border border-white/10 p-6 sm:p-7 space-y-5"
         >
           <h3 className="text-sm font-semibold text-white border-b border-white/10 pb-3">
-            Business Contact Placeholders
+            Business Contact Details
           </h3>
 
           {isLoading ? (
@@ -176,7 +176,7 @@ export function AdminSettingsPage() {
 
               <div>
                 <label htmlFor="set-mech-name" className="block text-xs font-medium text-white mb-1.5">
-                  Mechanic Name Placeholder
+                  Team / Technician Name
                 </label>
                 <input
                   id="set-mech-name"
@@ -191,7 +191,7 @@ export function AdminSettingsPage() {
 
               <div>
                 <label htmlFor="set-mech-bio" className="block text-xs font-medium text-white mb-1.5">
-                  Mechanic Bio Placeholder
+                  Team / Business Bio
                 </label>
                 <textarea
                   id="set-mech-bio"
@@ -225,7 +225,7 @@ export function AdminSettingsPage() {
                   <button
                     type="button"
                     onClick={handleResetMock}
-                    className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#B8C7DC] hover:text-white cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Reset Sample Data</span>
@@ -237,7 +237,7 @@ export function AdminSettingsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 text-xs font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] disabled:opacity-60 cursor-pointer"
+                  className="px-5 py-2.5 text-xs font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] disabled:opacity-60 cursor-pointer"
                 >
                   {saving ? 'Saving...' : 'Save Settings'}
                 </button>
@@ -247,25 +247,25 @@ export function AdminSettingsPage() {
         </form>
 
         {/* Django REST API Integration Reference */}
-        <section className="lg:col-span-5 bg-[#1C1C1C] border border-white/10 p-6 sm:p-7 space-y-5">
+        <section className="lg:col-span-5 bg-[#10223D] border border-white/10 p-6 sm:p-7 space-y-5">
           <h3 className="text-sm font-semibold text-white border-b border-white/10 pb-3">
             Django REST API Integration
           </h3>
 
           <dl className="space-y-3 text-xs">
             <div>
-              <dt className="text-[#A3A3A3] mb-0.5">Configured Base URL (VITE_API_BASE_URL)</dt>
+              <dt className="text-[#B8C7DC] mb-0.5">Configured Base URL (VITE_API_BASE_URL)</dt>
               <dd className="font-mono text-white break-all">{API_BASE_URL}</dd>
             </div>
             <div>
-              <dt className="text-[#A3A3A3] mb-0.5">Adapter Mode (VITE_USE_MOCK_API)</dt>
+              <dt className="text-[#B8C7DC] mb-0.5">Adapter Mode (VITE_USE_MOCK_API)</dt>
               <dd className="font-mono text-[#FACC15]">
                 {USE_MOCK_API ? 'true (client-side mock adapter)' : 'false (live Django API)'}
               </dd>
             </div>
             <div>
-              <dt className="text-[#A3A3A3] mb-0.5">Authentication Status</dt>
-              <dd className="text-[#D4D4D4] leading-relaxed">
+              <dt className="text-[#B8C7DC] mb-0.5">Authentication Status</dt>
+              <dd className="text-[#DCE6F2] leading-relaxed">
                 Simple JWT authentication is wired with refresh token rotation and blacklisting via{' '}
                 <span className="font-mono">POST /api{API_ENDPOINTS.authToken}</span> and{' '}
                 <span className="font-mono">POST /api{API_ENDPOINTS.authRefresh}</span>.
@@ -275,7 +275,7 @@ export function AdminSettingsPage() {
 
           <div className="pt-4 border-t border-white/10">
             <p className="text-xs font-medium text-white mb-2.5">Connected Django Endpoints</p>
-            <ul className="space-y-1.5 font-mono text-[11px] text-[#A3A3A3]">
+            <ul className="space-y-1.5 font-mono text-[11px] text-[#B8C7DC]">
               <li>POST /api{API_ENDPOINTS.authToken}</li>
               <li>POST /api{API_ENDPOINTS.customerLogin}</li>
               <li>POST /api{API_ENDPOINTS.authRegister}</li>

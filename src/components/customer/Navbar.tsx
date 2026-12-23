@@ -1,53 +1,58 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-
-interface NavbarProps {
-  onBookClick: () => void;
-}
+import { FIXNGO_BRAND } from '../../constants/brand';
 
 const NAV_LINKS = [
-  { href: '#services', label: 'Services' },
-  { href: '#how-it-works', label: 'How It Works' },
-  { href: '#about', label: 'About' },
-  { href: '#areas', label: 'Areas' },
-  { href: '#contact', label: 'Contact' },
+  { to: '/', label: 'Home', end: true },
+  { to: '/services', label: 'Services', end: false },
+  { to: '/about', label: 'About Us', end: false },
+  { to: '/service-areas', label: 'Service Areas', end: false },
+  { to: '/contact', label: 'Contact', end: false },
 ];
 
-export function Navbar({ onBookClick }: NavbarProps) {
+export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isAuthenticated, role, logout } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-[#111111]/95 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-6">
-        {/* Zone 1: Single-element brand wordmark */}
-        <a
-          href="#top"
+    <header className="sticky top-0 z-40 h-16 bg-[#0A1628]/95 backdrop-blur-md border-b border-white/10">
+      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 lg:gap-6">
+        {/* Zone 1: Brand wordmark */}
+        <Link
+          to="/"
+          onClick={() => setMobileMenuOpen(false)}
           className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#FACC15]"
         >
-          NYC MOBILE MECHANIC
-        </a>
+          {FIXNGO_BRAND.name}
+        </Link>
 
-        {/* Zone 2: Concise single-line nav links */}
+        {/* Zone 2: Primary multi-page navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#A3A3A3]"
+          className="hidden md:flex items-center gap-4 lg:gap-7 text-xs lg:text-sm font-medium"
         >
           {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#FACC15]"
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) =>
+                `whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors focus-visible:outline-2 focus-visible:outline-[#FACC15] ${
+                  isActive
+                    ? 'text-[#FACC15] border-[#FACC15]'
+                    : 'text-[#B8C7DC] border-transparent hover:text-white hover:border-white/30'
+                }`
+              }
             >
               {link.label}
-            </a>
+            </NavLink>
           ))}
         </nav>
 
-        {/* Zone 3: Auth link + primary action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Auth link + prominent Book Now button */}
+        <div className="flex items-center gap-4 shrink-0">
           {isAuthenticated && role === 'CUSTOMER' && (
             <>
               <Link
@@ -59,7 +64,7 @@ export function Navbar({ onBookClick }: NavbarProps) {
               <button
                 type="button"
                 onClick={logout}
-                className="hidden md:inline-flex text-xs font-medium text-[#A3A3A3] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden md:inline-flex text-xs font-medium text-[#B8C7DC] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
               >
                 Sign Out
               </button>
@@ -76,47 +81,57 @@ export function Navbar({ onBookClick }: NavbarProps) {
           {!isAuthenticated && (
             <Link
               to="/login"
-              className="hidden md:inline-flex text-xs font-medium text-[#A3A3A3] hover:text-white transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex text-xs font-medium text-[#B8C7DC] hover:text-white transition-colors whitespace-nowrap"
             >
               Sign In
             </Link>
           )}
 
-          <button
-            type="button"
-            onClick={onBookClick}
-            className="hidden md:inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
+          <NavLink
+            to="/book-now"
+            className={({ isActive }) =>
+              `hidden md:inline-flex items-center justify-center px-4 lg:px-6 py-2.5 lg:py-3 text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] ${
+                isActive
+                  ? 'bg-white text-[#0A1628]'
+                  : 'bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308]'
+              }`
+            }
           >
-            Book Service
-          </button>
+            Book Now
+          </NavLink>
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden inline-flex items-center justify-center h-10 w-10 text-white border border-white/15 hover:bg-[#1C1C1C] transition-colors cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center h-10 w-10 text-white border border-white/15 hover:bg-[#10223D] transition-colors cursor-pointer"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile navigation dropdown */}
+      {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden bg-[#111111] border-b border-white/10 px-5 py-4 flex flex-col gap-1"
+          className="md:hidden bg-[#0A1628] border-b border-white/10 px-5 py-4 flex flex-col gap-1"
         >
           {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
               onClick={() => setMobileMenuOpen(false)}
-              className="py-3 text-base font-medium text-[#A3A3A3] hover:text-white border-b border-white/5 transition-colors"
+              className={({ isActive }) =>
+                `py-3 text-base font-medium border-b border-white/5 transition-colors ${
+                  isActive ? 'text-[#FACC15]' : 'text-[#B8C7DC] hover:text-white'
+                }`
+              }
             >
               {link.label}
-            </a>
+            </NavLink>
           ))}
           {isAuthenticated && role === 'CUSTOMER' && (
             <>
@@ -133,7 +148,7 @@ export function Navbar({ onBookClick }: NavbarProps) {
                   setMobileMenuOpen(false);
                   logout();
                 }}
-                className="py-3 text-left text-base font-medium text-[#A3A3A3] hover:text-white border-b border-white/5 transition-colors cursor-pointer"
+                className="py-3 text-left text-base font-medium text-[#B8C7DC] hover:text-white border-b border-white/5 transition-colors cursor-pointer"
               >
                 Sign Out
               </button>
@@ -157,16 +172,13 @@ export function Navbar({ onBookClick }: NavbarProps) {
               Sign In
             </Link>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onBookClick();
-            }}
-            className="mt-3 w-full py-3 text-sm font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] transition-colors cursor-pointer"
+          <Link
+            to="/book-now"
+            onClick={() => setMobileMenuOpen(false)}
+            className="mt-3 w-full py-3 text-center text-sm font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] transition-colors"
           >
-            Book a Service
-          </button>
+            Book Now
+          </Link>
         </nav>
       )}
     </header>

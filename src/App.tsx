@@ -1,7 +1,14 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { ScrollToTop } from './components/common/ScrollToTop';
+import { SiteLayout } from './components/customer/SiteLayout';
 import { CustomerHomePage } from './pages/CustomerHomePage';
+import { ServicesPage } from './pages/ServicesPage';
+import { AboutPage } from './pages/AboutPage';
+import { ServiceAreasPage } from './pages/ServiceAreasPage';
+import { ContactPage } from './pages/ContactPage';
+import { BookingPage } from './pages/BookingPage';
 import { CustomerBookingsPage } from './pages/CustomerBookingsPage';
 import { CustomerLoginPage } from './pages/auth/CustomerLoginPage';
 import { CustomerRegisterPage } from './pages/auth/CustomerRegisterPage';
@@ -18,8 +25,16 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
-          <Route path="/" element={<CustomerHomePage />} />
+          <Route element={<SiteLayout />}>
+            <Route path="/" element={<CustomerHomePage />} />
+            <Route path="/services" element={<ServicesPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/service-areas" element={<ServiceAreasPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/book-now" element={<BookingPage />} />
+          </Route>
           <Route path="/login" element={<CustomerLoginPage />} />
           <Route path="/register" element={<CustomerRegisterPage />} />
           <Route path="/admin/login" element={<AdminLoginPage />} />

@@ -96,7 +96,7 @@ export function BookingDetailDrawer({
       aria-labelledby="drawer-booking-title"
     >
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
-      <div className="relative w-full max-w-lg bg-[#1C1C1C] border-l border-white/10 h-full overflow-y-auto p-6 sm:p-7 flex flex-col justify-between">
+      <div className="relative w-full max-w-lg bg-[#10223D] border-l border-white/10 h-full overflow-y-auto p-6 sm:p-7 flex flex-col justify-between">
         <div>
           <div className="flex items-start justify-between gap-4 pb-5 border-b border-white/10 mb-6">
             <div>
@@ -115,7 +115,7 @@ export function BookingDetailDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close booking details"
-              className="p-2 text-[#A3A3A3] hover:text-white border border-white/15 cursor-pointer"
+              className="p-2 text-[#B8C7DC] hover:text-white border border-white/15 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -125,7 +125,7 @@ export function BookingDetailDrawer({
             <div className="flex items-start gap-3">
               <Phone className="h-4 w-4 text-[#FACC15] mt-0.5 shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[#A3A3A3]">Phone</p>
+                <p className="text-xs text-[#B8C7DC]">Phone</p>
                 <a
                   href={`tel:${booking.phoneNumber}`}
                   className="font-mono tabular-nums text-white hover:text-[#FACC15]"
@@ -138,18 +138,18 @@ export function BookingDetailDrawer({
             <div className="flex items-start gap-3">
               <Car className="h-4 w-4 text-[#FACC15] mt-0.5 shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[#A3A3A3]">Vehicle &amp; Service</p>
+                <p className="text-xs text-[#B8C7DC]">Vehicle &amp; Service</p>
                 <p className="text-white font-medium">
                   {booking.vehicleYear} {booking.vehicleMake} {booking.vehicleModel}
                 </p>
-                <p className="text-[#A3A3A3] text-xs mt-0.5">{booking.requestedServiceName}</p>
+                <p className="text-[#B8C7DC] text-xs mt-0.5">{booking.requestedServiceName}</p>
               </div>
             </div>
 
             <div className="flex items-start gap-3">
               <MapPin className="h-4 w-4 text-[#FACC15] mt-0.5 shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[#A3A3A3]">Service Location</p>
+                <p className="text-xs text-[#B8C7DC]">Service Location</p>
                 <p className="text-white">
                   {booking.serviceAddress} ·{' '}
                   <span className="font-mono tabular-nums">{booking.zipCode}</span>
@@ -160,7 +160,7 @@ export function BookingDetailDrawer({
             <div className="flex items-start gap-3">
               <Calendar className="h-4 w-4 text-[#FACC15] mt-0.5 shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[#A3A3A3]">Preferred Window</p>
+                <p className="text-xs text-[#B8C7DC]">Preferred Window</p>
                 <p className="text-white font-mono tabular-nums">
                   {formatShortDate(booking.preferredDate)} · {booking.preferredTime}
                 </p>
@@ -168,8 +168,8 @@ export function BookingDetailDrawer({
             </div>
 
             <div className="pt-4 border-t border-white/10">
-              <p className="text-xs text-[#A3A3A3] mb-1.5">Customer Problem Description</p>
-              <p className="text-sm text-[#D4D4D4] leading-relaxed bg-[#111111] border border-white/10 p-3.5">
+              <p className="text-xs text-[#B8C7DC] mb-1.5">Customer Problem Description</p>
+              <p className="text-sm text-[#DCE6F2] leading-relaxed bg-[#0A1628] border border-white/10 p-3.5">
                 {booking.problemDescription}
               </p>
             </div>
@@ -188,7 +188,7 @@ export function BookingDetailDrawer({
                   value={status}
                   disabled={isTerminal}
                   onChange={(e) => setStatus(e.target.value as BookingStatus)}
-                  className="w-full bg-[#111111] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#FACC15] disabled:opacity-60"
+                  className="w-full bg-[#0A1628] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#FACC15] disabled:opacity-60"
                 >
                   {selectableStatuses.map((st) => (
                     <option key={st} value={st}>
@@ -197,7 +197,7 @@ export function BookingDetailDrawer({
                   ))}
                 </select>
                 {isTerminal && (
-                  <p className="mt-1.5 text-xs text-[#A3A3A3]">
+                  <p className="mt-1.5 text-xs text-[#B8C7DC]">
                     This booking is in a terminal state and cannot transition further.
                   </p>
                 )}
@@ -216,7 +216,7 @@ export function BookingDetailDrawer({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Parts needed, parking instructions, quote notes..."
-                  className="w-full bg-[#111111] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]"
+                  className="w-full bg-[#0A1628] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
 
@@ -248,7 +248,7 @@ export function BookingDetailDrawer({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="px-3 py-2 text-xs text-[#A3A3A3] hover:text-white cursor-pointer"
+                className="px-3 py-2 text-xs text-[#B8C7DC] hover:text-white cursor-pointer"
               >
                 Cancel
               </button>
@@ -268,7 +268,7 @@ export function BookingDetailDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-[#A3A3A3] border border-white/15 hover:text-white cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-[#B8C7DC] border border-white/15 hover:text-white cursor-pointer"
             >
               Close
             </button>
@@ -276,7 +276,7 @@ export function BookingDetailDrawer({
               type="button"
               onClick={handleSave}
               disabled={saving || !hasChanges}
-              className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] disabled:opacity-60 cursor-pointer"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
               <span>Save Changes</span>

@@ -162,27 +162,27 @@ export function BookingFormSection({
     form.zipCode.trim().length === 5 && !isValidNycZip(form.zipCode) && !errors.zipCode;
 
   const inputBaseClass =
-    'w-full bg-[#111111] border border-white/15 px-3.5 py-3 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15] transition-colors';
+    'w-full bg-[#0A1628] border border-white/15 px-3.5 py-3 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15] transition-colors';
 
   return (
-    <section id="booking" className="py-20 sm:py-24 bg-[#111111] border-b border-white/10">
+    <section id="booking" className="py-20 sm:py-24 bg-[#0A1628] border-b border-white/10">
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left column context */}
           <div className="lg:col-span-4 lg:sticky lg:top-24">
-            <p className="text-sm font-medium text-[#FACC15] mb-3">Book a Service</p>
+            <p className="text-sm font-medium text-[#FACC15] mb-3">Book with FixNGo</p>
             <h2 className="font-[family-name:var(--font-display)] text-4xl sm:text-5xl font-bold tracking-tight text-white leading-[1.06] mb-4">
               Request On-Site Service.
             </h2>
-            <p className="text-sm sm:text-base text-[#A3A3A3] leading-relaxed mb-8">
-              Share your vehicle, location, and preferred appointment window. Submitting this
-              form sends a request to <span className="font-mono text-white/80">POST /api/bookings/</span>
-              {USE_MOCK_API ? ' via the local development adapter.' : '.'}
+            <p className="text-sm sm:text-base text-[#B8C7DC] leading-relaxed mb-8">
+              CALL US, WE COME TO YOU. Share your diesel or gasoline vehicle details, location,
+              and preferred appointment window across all 5 NYC boroughs.
+              {USE_MOCK_API ? ' Currently running in local preview mode.' : ''}
             </p>
 
-            <div className="border-t border-white/10 pt-6 space-y-4 text-xs text-[#A3A3A3]">
+            <div className="border-t border-white/10 pt-6 space-y-4 text-xs text-[#B8C7DC]">
               <div>
-                <p className="text-white font-medium mb-1">Before the mechanic arrives</p>
+                <p className="text-white font-medium mb-1">Before the technician arrives</p>
                 <p className="leading-relaxed">
                   Ensure the vehicle is in a legal, accessible parking spot or private driveway
                   with space to safely inspect under the hood or wheels.
@@ -202,7 +202,7 @@ export function BookingFormSection({
             {confirmation ? (
               <div
                 data-testid="booking-confirmation"
-                className="bg-[#1C1C1C] border border-[#FACC15]/40 p-7 sm:p-10"
+                className="bg-[#10223D] border border-[#FACC15]/40 p-7 sm:p-10"
               >
                 <div className="flex items-start gap-3 mb-6">
                   <CheckCircle2 className="h-6 w-6 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
@@ -214,7 +214,7 @@ export function BookingFormSection({
                   </div>
                 </div>
 
-                <p className="text-sm text-[#D4D4D4] leading-relaxed mb-6">
+                <p className="text-sm text-[#DCE6F2] leading-relaxed mb-6">
                   Your service request has been recorded with status{' '}
                   <strong className="text-[#FACC15] font-semibold">
                     {BOOKING_STATUS_LABELS[confirmation.status]}
@@ -225,31 +225,31 @@ export function BookingFormSection({
 
                 <dl className="grid sm:grid-cols-2 gap-4 py-6 border-t border-b border-white/10 text-sm mb-8">
                   <div>
-                    <dt className="text-xs text-[#A3A3A3] mb-0.5">Customer</dt>
+                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Customer</dt>
                     <dd className="text-white font-medium">{confirmation.fullName}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#A3A3A3] mb-0.5">Phone</dt>
+                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Phone</dt>
                     <dd className="text-white font-mono tabular-nums">{confirmation.phoneNumber}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#A3A3A3] mb-0.5">Vehicle</dt>
+                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Vehicle</dt>
                     <dd className="text-white font-medium">
                       {confirmation.vehicleYear} {confirmation.vehicleMake} {confirmation.vehicleModel}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#A3A3A3] mb-0.5">Requested Service</dt>
+                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Requested Service</dt>
                     <dd className="text-white font-medium">{confirmation.requestedServiceName}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#A3A3A3] mb-0.5">Location</dt>
+                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Location</dt>
                     <dd className="text-white">
                       {confirmation.serviceAddress} ({confirmation.zipCode})
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#A3A3A3] mb-0.5">Preferred Schedule</dt>
+                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Preferred Schedule</dt>
                     <dd className="text-white font-mono tabular-nums">
                       {confirmation.preferredDate} · {confirmation.preferredTime}
                     </dd>
@@ -260,7 +260,7 @@ export function BookingFormSection({
                   <button
                     type="button"
                     onClick={handleBookAnother}
-                    className="px-5 py-3 text-sm font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] transition-colors cursor-pointer"
+                    className="px-5 py-3 text-sm font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] transition-colors cursor-pointer"
                   >
                     Submit Another Request
                   </button>
@@ -288,7 +288,7 @@ export function BookingFormSection({
               <form
                 onSubmit={handleSubmit}
                 noValidate
-                className="bg-[#1C1C1C] border border-white/10 p-6 sm:p-8 space-y-6"
+                className="bg-[#10223D] border border-white/10 p-6 sm:p-8 space-y-6"
               >
                 {submitError && (
                   <div
@@ -333,7 +333,7 @@ export function BookingFormSection({
                         type="tel"
                         value={form.phoneNumber}
                         onChange={(e) => updateField('phoneNumber', e.target.value)}
-                        placeholder="(212) 555-0199"
+                        placeholder="646-823-0870"
                         className={`${inputBaseClass} font-mono tabular-nums`}
                         aria-invalid={Boolean(errors.phoneNumber)}
                       />
@@ -548,13 +548,13 @@ export function BookingFormSection({
                 </fieldset>
 
                 <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10">
-                  <p className="text-xs text-[#A3A3A3]">
+                  <p className="text-xs text-[#B8C7DC]">
                     No payment is charged when submitting a request.
                   </p>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     <span>{isSubmitting ? 'Submitting Request...' : 'Submit Booking Request'}</span>

@@ -43,20 +43,20 @@ export function AdminLoginPage() {
   };
 
   const inputClass =
-    'w-full bg-[#111111] border border-white/15 px-3.5 py-3 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15] transition-colors';
+    'w-full bg-[#0A1628] border border-white/15 px-3.5 py-3 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15] transition-colors';
 
   return (
-    <div className="min-h-screen bg-[#111111] text-white flex flex-col justify-center px-5 py-12">
+    <div className="min-h-screen bg-[#0A1628] text-white flex flex-col justify-center px-5 py-12">
       <div className="w-full max-w-md mx-auto">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-xs font-medium text-[#A3A3A3] hover:text-[#FACC15] transition-colors mb-8"
+          className="inline-flex items-center gap-2 text-xs font-medium text-[#B8C7DC] hover:text-[#FACC15] transition-colors mb-8"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to Customer Website</span>
         </Link>
 
-        <div className="bg-[#1C1C1C] border border-white/10 p-7 sm:p-8 space-y-6">
+        <div className="bg-[#10223D] border border-white/10 p-7 sm:p-8 space-y-6">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FACC15] mb-2">
               <Shield className="h-3.5 w-3.5" aria-hidden="true" />
@@ -65,7 +65,7 @@ export function AdminLoginPage() {
             <h1 className="font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-white">
               Admin Sign In
             </h1>
-            <p className="text-sm text-[#A3A3A3] mt-2">
+            <p className="text-sm text-[#B8C7DC] mt-2">
               Sign in with an authorized mechanic account to manage incoming bookings and dispatch statuses.
             </p>
           </div>
@@ -125,14 +125,14 @@ export function AdminLoginPage() {
             <button
               type="submit"
               disabled={isSubmitting || USE_MOCK_API}
-              className="w-full inline-flex items-center justify-center gap-2 py-3 text-sm font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] disabled:opacity-60 transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 text-sm font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] disabled:opacity-60 transition-colors cursor-pointer"
             >
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               <span>{isSubmitting ? 'Signing In...' : 'Sign In to Dashboard'}</span>
             </button>
           </form>
 
-          <div className="pt-4 border-t border-white/10 text-xs text-[#A3A3A3]">
+          <div className="pt-4 border-t border-white/10 text-xs text-[#B8C7DC]">
             Looking for your service history?{' '}
             <Link to="/login" className="text-white hover:text-[#FACC15] font-medium">
               Customer sign in

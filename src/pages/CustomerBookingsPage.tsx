@@ -45,22 +45,22 @@ export function CustomerBookingsPage() {
       : user?.email || 'Customer';
 
   return (
-    <div className="min-h-screen bg-[#111111] text-white flex flex-col">
-      <header className="h-16 bg-[#111111]/95 backdrop-blur-md border-b border-white/10 sticky top-0 z-30">
+    <div className="min-h-screen bg-[#0A1628] text-white flex flex-col">
+      <header className="h-16 bg-[#0A1628]/95 backdrop-blur-md border-b border-white/10 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
           <Link
             to="/"
             className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-white whitespace-nowrap"
           >
-            NYC MOBILE MECHANIC
+            FixNGo
           </Link>
 
           <div className="flex items-center gap-3">
             <Link
-              to="/#booking"
-              className="hidden sm:inline-flex px-4 py-2 text-xs font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] transition-colors whitespace-nowrap"
+              to="/book-now"
+              className="hidden sm:inline-flex px-4 py-2 text-xs font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] transition-colors whitespace-nowrap"
             >
-              Book Service
+              Book Now
             </Link>
             <button
               type="button"
@@ -79,7 +79,7 @@ export function CustomerBookingsPage() {
           <div>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] hover:text-[#FACC15] mb-3 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-[#B8C7DC] hover:text-[#FACC15] mb-3 transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back to Website</span>
@@ -87,7 +87,7 @@ export function CustomerBookingsPage() {
             <h1 className="font-[family-name:var(--font-display)] text-4xl sm:text-5xl font-bold text-white tracking-tight">
               My Bookings
             </h1>
-            <p className="text-sm text-[#A3A3A3] mt-1">
+            <p className="text-sm text-[#B8C7DC] mt-1">
               Signed in as <span className="text-white font-medium">{displayName}</span>
               {user?.email ? ` (${user.email})` : ''}
             </p>
@@ -97,7 +97,7 @@ export function CustomerBookingsPage() {
             type="button"
             onClick={() => void loadBookings()}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#1C1C1C] border border-white/15 hover:border-[#FACC15] transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#10223D] border border-white/15 hover:border-[#FACC15] transition-colors cursor-pointer self-start sm:self-auto"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Refresh</span>
@@ -113,7 +113,7 @@ export function CustomerBookingsPage() {
             <button
               type="button"
               onClick={() => void loadBookings()}
-              className="px-3.5 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#111111] cursor-pointer"
+              className="px-3.5 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#0A1628] cursor-pointer"
             >
               Retry
             </button>
@@ -123,7 +123,7 @@ export function CustomerBookingsPage() {
         {!error && isLoading && (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-24 bg-[#1C1C1C] border border-white/10 animate-pulse" />
+              <div key={i} className="h-24 bg-[#10223D] border border-white/10 animate-pulse" />
             ))}
           </div>
         )}
@@ -141,7 +141,7 @@ export function CustomerBookingsPage() {
             {bookings.map((booking) => (
               <article
                 key={booking.id}
-                className="bg-[#1C1C1C] border border-white/10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-5"
+                className="bg-[#10223D] border border-white/10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-5"
               >
                 <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
@@ -151,20 +151,20 @@ export function CustomerBookingsPage() {
                   <h2 className="text-lg font-semibold text-white">
                     {booking.requestedServiceName}
                   </h2>
-                  <p className="text-sm text-[#D4D4D4]">
+                  <p className="text-sm text-[#DCE6F2]">
                     {booking.vehicleYear} {booking.vehicleMake} {booking.vehicleModel}
                   </p>
                   {booking.problemDescription && (
-                    <p className="text-xs text-[#A3A3A3] leading-relaxed max-w-2xl">
+                    <p className="text-xs text-[#B8C7DC] leading-relaxed max-w-2xl">
                       {booking.problemDescription}
                     </p>
                   )}
-                  <p className="text-xs text-[#A3A3A3]">
+                  <p className="text-xs text-[#B8C7DC]">
                     {booking.serviceAddress} ({booking.zipCode})
                   </p>
                 </div>
 
-                <div className="sm:text-right shrink-0 space-y-1 text-xs text-[#A3A3A3]">
+                <div className="sm:text-right shrink-0 space-y-1 text-xs text-[#B8C7DC]">
                   <p className="inline-flex items-center gap-1.5 font-mono tabular-nums text-white">
                     <Calendar className="h-3.5 w-3.5 text-[#FACC15]" aria-hidden="true" />
                     <span>{formatShortDate(booking.preferredDate)}</span>

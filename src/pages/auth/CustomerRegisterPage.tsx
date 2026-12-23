@@ -69,26 +69,26 @@ export function CustomerRegisterPage() {
   };
 
   const inputClass =
-    'w-full bg-[#111111] border border-white/15 px-3.5 py-3 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15] transition-colors';
+    'w-full bg-[#0A1628] border border-white/15 px-3.5 py-3 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15] transition-colors';
 
   return (
-    <div className="min-h-screen bg-[#111111] text-white flex flex-col justify-center px-5 py-12">
+    <div className="min-h-screen bg-[#0A1628] text-white flex flex-col justify-center px-5 py-12">
       <div className="w-full max-w-lg mx-auto">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-xs font-medium text-[#A3A3A3] hover:text-[#FACC15] transition-colors mb-8"
+          className="inline-flex items-center gap-2 text-xs font-medium text-[#B8C7DC] hover:text-[#FACC15] transition-colors mb-8"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Back to NYC Mobile Mechanic</span>
+          <span>Back to FixNGo</span>
         </Link>
 
-        <div className="bg-[#1C1C1C] border border-white/10 p-7 sm:p-8 space-y-6">
+        <div className="bg-[#10223D] border border-white/10 p-7 sm:p-8 space-y-6">
           <div>
             <p className="text-xs font-medium text-[#FACC15] mb-2">Customer Account</p>
             <h1 className="font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-white">
               Create Account
             </h1>
-            <p className="text-sm text-[#A3A3A3] mt-2">
+            <p className="text-sm text-[#B8C7DC] mt-2">
               Register to track your submitted service bookings across visits. Guest booking remains available anytime.
             </p>
           </div>
@@ -239,14 +239,14 @@ export function CustomerRegisterPage() {
             <button
               type="submit"
               disabled={isSubmitting || USE_MOCK_API}
-              className="w-full inline-flex items-center justify-center gap-2 py-3 text-sm font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] disabled:opacity-60 transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 text-sm font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] disabled:opacity-60 transition-colors cursor-pointer"
             >
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               <span>{isSubmitting ? 'Creating Account...' : 'Create Account'}</span>
             </button>
           </form>
 
-          <div className="pt-4 border-t border-white/10 text-xs text-[#A3A3A3]">
+          <div className="pt-4 border-t border-white/10 text-xs text-[#B8C7DC]">
             Already have an account?{' '}
             <Link to="/login" className="text-[#FACC15] hover:text-white font-medium">
               Sign in

@@ -1,4 +1,5 @@
-import { Phone, MessageCircle, Mail, Clock, MapPin } from 'lucide-react';
+import { Phone, MessageCircle, Globe, Mail, Clock, MapPin } from 'lucide-react';
+import { FIXNGO_BRAND } from '../../constants/brand';
 import type { BusinessSettings } from '../../types';
 
 interface ContactSectionProps {
@@ -7,91 +8,136 @@ interface ContactSectionProps {
 }
 
 export function ContactSection({ settings, onBookClick }: ContactSectionProps) {
-  const whatsappUrl = `https://wa.me/${settings.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(
-    'Hello, I need a mobile mechanic in NYC.'
-  )}`;
+  const hasCustomPhone =
+    Boolean(settings.phoneDisplay) && !settings.phoneDisplay.includes('[Placeholder]');
+  const phoneDisplay = hasCustomPhone ? settings.phoneDisplay : FIXNGO_BRAND.phoneDisplay;
+  const phoneHref = hasCustomPhone && settings.phoneHref ? settings.phoneHref : FIXNGO_BRAND.phoneHref;
+  const hasCustomEmail =
+    Boolean(settings.email) &&
+    !settings.email.includes('.example') &&
+    !settings.email.includes('[Placeholder]');
+  const hasCustomHours =
+    Boolean(settings.hoursDisplay) && !settings.hoursDisplay.includes('[Editable]');
 
   return (
-    <section id="contact" className="py-20 sm:py-24 bg-[#1C1C1C] border-b border-white/10">
+    <section id="contact" className="py-20 sm:py-24 bg-[#10223D] border-b border-white/10">
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <div className="grid lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6">
-            <p className="text-sm font-medium text-[#FACC15] mb-3">Contact</p>
+            <p className="text-sm font-medium text-[#FACC15] mb-3">Contact {FIXNGO_BRAND.name}</p>
             <h2 className="font-[family-name:var(--font-display)] text-4xl sm:text-5xl font-bold tracking-tight text-white leading-[1.06] mb-4">
-              Reach Out Directly Before Booking.
+              {FIXNGO_BRAND.supportingSlogan}
             </h2>
-            <p className="text-base text-[#A3A3A3] leading-relaxed max-w-lg mb-8">
-              All contact details below are editable placeholders managed from the Admin
-              Settings screen and prepared for the Django backend.
+            <p className="text-base text-[#B8C7DC] leading-relaxed max-w-lg mb-8">
+              {FIXNGO_BRAND.additionalMessage} Call us directly, message us on WhatsApp, or book
+              your service request online across all five New York City boroughs.
             </p>
 
             <div className="flex flex-wrap gap-3">
               <a
-                href={`tel:${settings.phoneHref}`}
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] transition-colors whitespace-nowrap"
+                href={`tel:${phoneHref}`}
+                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] transition-colors whitespace-nowrap"
               >
                 <Phone className="h-4 w-4" aria-hidden="true" />
                 <span>Call Now</span>
               </a>
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white bg-[#111111] border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors whitespace-nowrap"
-              >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                <span>WhatsApp</span>
-              </a>
               <button
                 type="button"
                 onClick={onBookClick}
-                className="px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-white transition-colors cursor-pointer whitespace-nowrap"
+                className="px-6 py-3 text-sm font-semibold text-white bg-[#0A1628] border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer whitespace-nowrap"
               >
-                Book a Service
+                Book Now
               </button>
+              <a
+                href={`${FIXNGO_BRAND.whatsappUrl}?text=${encodeURIComponent(
+                  'Hello FixNGo, I need a mobile mechanic in NYC.'
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors whitespace-nowrap"
+              >
+                <MessageCircle className="h-4 w-4 text-[#FACC15]" aria-hidden="true" />
+                <span>WhatsApp</span>
+              </a>
             </div>
           </div>
 
-          <div className="lg:col-span-6 bg-[#111111] border border-white/10 divide-y divide-white/10">
+          <div className="lg:col-span-6 bg-[#0A1628] border border-white/10 divide-y divide-white/10">
             <div className="p-5 sm:p-6 flex items-start gap-4">
               <Phone className="h-5 w-5 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[#A3A3A3] mb-1">Phone</p>
+                <p className="text-xs text-[#B8C7DC] mb-1">Phone</p>
                 <a
-                  href={`tel:${settings.phoneHref}`}
+                  href={`tel:${phoneHref}`}
                   className="text-sm sm:text-base font-mono tabular-nums text-white hover:text-[#FACC15] transition-colors"
                 >
-                  {settings.phoneDisplay}
+                  {phoneDisplay}
                 </a>
               </div>
             </div>
 
             <div className="p-5 sm:p-6 flex items-start gap-4">
-              <Mail className="h-5 w-5 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
+              <MessageCircle className="h-5 w-5 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[#A3A3A3] mb-1">Email</p>
+                <p className="text-xs text-[#B8C7DC] mb-1">WhatsApp</p>
                 <a
-                  href={`mailto:${settings.email}`}
-                  className="text-sm sm:text-base text-white hover:text-[#FACC15] transition-colors break-all"
+                  href={FIXNGO_BRAND.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm sm:text-base font-mono tabular-nums text-white hover:text-[#FACC15] transition-colors"
                 >
-                  {settings.email}
+                  {FIXNGO_BRAND.whatsappDisplay}
                 </a>
               </div>
             </div>
+
+            <div className="p-5 sm:p-6 flex items-start gap-4">
+              <Globe className="h-5 w-5 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <p className="text-xs text-[#B8C7DC] mb-1">Website</p>
+                <a
+                  href={FIXNGO_BRAND.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm sm:text-base text-white hover:text-[#FACC15] transition-colors"
+                >
+                  {FIXNGO_BRAND.websiteLabel}
+                </a>
+              </div>
+            </div>
+
+            {hasCustomEmail && (
+              <div className="p-5 sm:p-6 flex items-start gap-4">
+                <Mail className="h-5 w-5 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-xs text-[#B8C7DC] mb-1">Email</p>
+                  <a
+                    href={`mailto:${settings.email}`}
+                    className="text-sm sm:text-base text-white hover:text-[#FACC15] transition-colors break-all"
+                  >
+                    {settings.email}
+                  </a>
+                </div>
+              </div>
+            )}
 
             <div className="p-5 sm:p-6 flex items-start gap-4">
               <Clock className="h-5 w-5 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[#A3A3A3] mb-1">Operating Hours</p>
-                <p className="text-sm sm:text-base text-white tabular-nums">{settings.hoursDisplay}</p>
+                <p className="text-xs text-[#B8C7DC] mb-1">Scheduling</p>
+                <p className="text-sm sm:text-base text-white tabular-nums">
+                  {hasCustomHours ? settings.hoursDisplay : 'Flexible Scheduling'}
+                </p>
               </div>
             </div>
 
             <div className="p-5 sm:p-6 flex items-start gap-4">
               <MapPin className="h-5 w-5 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[#A3A3A3] mb-1">Service Base</p>
-                <p className="text-sm sm:text-base text-white">{settings.baseLocation}</p>
+                <p className="text-xs text-[#B8C7DC] mb-1">Service Areas</p>
+                <p className="text-sm sm:text-base text-white">
+                  Manhattan, Brooklyn, Queens, Bronx &amp; Staten Island
+                </p>
               </div>
             </div>
           </div>

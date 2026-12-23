@@ -139,7 +139,7 @@ export function AdminServicesPage() {
   };
 
   const inputClass =
-    'w-full bg-[#111111] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]';
+    'w-full bg-[#0A1628] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]';
 
   return (
     <div className="space-y-6">
@@ -148,7 +148,7 @@ export function AdminServicesPage() {
           <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-bold text-white tracking-tight">
             Services Catalog
           </h2>
-          <p className="text-sm text-[#A3A3A3] mt-1">
+          <p className="text-sm text-[#B8C7DC] mt-1">
             Manage services displayed on the booking form (
             <span className="font-mono">/api/services/</span>).
           </p>
@@ -157,7 +157,7 @@ export function AdminServicesPage() {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Add Service</span>
@@ -175,7 +175,7 @@ export function AdminServicesPage() {
               <button
                 type="button"
                 onClick={() => void handleDeactivateConflict(conflictService.item)}
-                className="px-3 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] cursor-pointer whitespace-nowrap"
               >
                 Deactivate instead
               </button>
@@ -200,7 +200,7 @@ export function AdminServicesPage() {
           <button
             type="button"
             onClick={() => void load()}
-            className="px-3 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#111111] cursor-pointer"
+            className="px-3 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#0A1628] cursor-pointer"
           >
             Retry
           </button>
@@ -208,10 +208,10 @@ export function AdminServicesPage() {
       )}
 
       {!error && (isLoading || services.length > 0) ? (
-        <div className="bg-[#1C1C1C] border border-white/10 overflow-x-auto">
+        <div className="bg-[#10223D] border border-white/10 overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/10 text-xs text-[#A3A3A3]">
+              <tr className="border-b border-white/10 text-xs text-[#B8C7DC]">
                 <th className="py-3.5 px-5 font-medium">Service</th>
                 <th className="py-3.5 px-5 font-medium">Category</th>
                 <th className="py-3.5 px-5 font-medium">Duration</th>
@@ -233,17 +233,17 @@ export function AdminServicesPage() {
                     <tr key={service.id} className="hover:bg-white/5 transition-colors">
                       <td className="py-3.5 px-5">
                         <p className="text-white font-medium">{service.name}</p>
-                        <p className="text-xs text-[#A3A3A3] max-w-md truncate mt-0.5">
+                        <p className="text-xs text-[#B8C7DC] max-w-md truncate mt-0.5">
                           {service.shortDescription}
                         </p>
                       </td>
-                      <td className="py-3.5 px-5 text-xs text-[#A3A3A3] whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-xs text-[#B8C7DC] whitespace-nowrap">
                         {service.category}
                       </td>
-                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#D4D4D4] whitespace-nowrap">
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#DCE6F2] whitespace-nowrap">
                         {service.estimatedDuration || '—'}
                       </td>
-                      <td className="py-3.5 px-5 text-xs text-[#A3A3A3] whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-xs text-[#B8C7DC] whitespace-nowrap">
                         {service.priceNote || '—'}
                       </td>
                       <td className="py-3.5 px-5 whitespace-nowrap">
@@ -251,7 +251,7 @@ export function AdminServicesPage() {
                           type="button"
                           onClick={() => void handleToggleActive(service)}
                           className={`text-xs font-medium cursor-pointer ${
-                            service.isActive ? 'text-emerald-400' : 'text-[#A3A3A3]'
+                            service.isActive ? 'text-emerald-400' : 'text-[#B8C7DC]'
                           }`}
                         >
                           {service.isActive ? 'Active' : 'Hidden'}
@@ -263,7 +263,7 @@ export function AdminServicesPage() {
                             type="button"
                             onClick={() => openEdit(service)}
                             aria-label={`Edit ${service.name}`}
-                            className="text-[#A3A3A3] hover:text-[#FACC15] cursor-pointer"
+                            className="text-[#B8C7DC] hover:text-[#FACC15] cursor-pointer"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -271,7 +271,7 @@ export function AdminServicesPage() {
                             type="button"
                             onClick={() => void handleDelete(service)}
                             aria-label={`Delete ${service.name}`}
-                            className="text-[#A3A3A3] hover:text-red-400 cursor-pointer"
+                            className="text-[#B8C7DC] hover:text-red-400 cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -302,7 +302,7 @@ export function AdminServicesPage() {
           aria-modal="true"
           aria-labelledby="service-modal-title"
         >
-          <div className="w-full max-w-lg bg-[#1C1C1C] border border-white/15 p-6">
+          <div className="w-full max-w-lg bg-[#10223D] border border-white/15 p-6">
             <div className="flex items-center justify-between mb-5">
               <h3 id="service-modal-title" className="text-lg font-semibold text-white">
                 {editing ? 'Edit Service' : 'Add Service'}
@@ -311,7 +311,7 @@ export function AdminServicesPage() {
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close service form"
-                className="text-[#A3A3A3] hover:text-white cursor-pointer"
+                className="text-[#B8C7DC] hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -411,14 +411,14 @@ export function AdminServicesPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-xs text-[#A3A3A3] border border-white/15 hover:text-white cursor-pointer"
+                  className="px-4 py-2 text-xs text-[#B8C7DC] border border-white/15 hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 text-xs font-semibold bg-[#FACC15] text-[#111111] hover:bg-[#EAB308] disabled:opacity-60 cursor-pointer"
+                  className="px-5 py-2 text-xs font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] disabled:opacity-60 cursor-pointer"
                 >
                   {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Service'}
                 </button>

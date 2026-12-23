@@ -43,14 +43,14 @@ export function AdminCalendarPage() {
         <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-bold text-white tracking-tight">
           Calendar
         </h2>
-        <p className="text-sm text-[#A3A3A3] mt-1">
+        <p className="text-sm text-[#B8C7DC] mt-1">
           Scheduled appointments grouped by preferred service date.
         </p>
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Monthly Grid */}
-        <div className="lg:col-span-8 bg-[#1C1C1C] border border-white/10">
+        <div className="lg:col-span-8 bg-[#10223D] border border-white/10">
           <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-white">{monthLabel}</h3>
             <div className="flex items-center gap-1">
@@ -58,7 +58,7 @@ export function AdminCalendarPage() {
                 type="button"
                 aria-label="Previous month"
                 onClick={() => setCursor(new Date(year, month - 1, 1))}
-                className="p-2 text-[#A3A3A3] hover:text-white border border-white/10 cursor-pointer"
+                className="p-2 text-[#B8C7DC] hover:text-white border border-white/10 cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -77,14 +77,14 @@ export function AdminCalendarPage() {
                 type="button"
                 aria-label="Next month"
                 onClick={() => setCursor(new Date(year, month + 1, 1))}
-                className="p-2 text-[#A3A3A3] hover:text-white border border-white/10 cursor-pointer"
+                className="p-2 text-[#B8C7DC] hover:text-white border border-white/10 cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-7 border-b border-white/10 text-xs text-[#A3A3A3]">
+          <div className="grid grid-cols-7 border-b border-white/10 text-xs text-[#B8C7DC]">
             {WEEKDAYS.map((day) => (
               <div key={day} className="py-2.5 px-2 text-center font-medium">
                 {day}
@@ -95,7 +95,7 @@ export function AdminCalendarPage() {
           <div className="grid grid-cols-7 gap-px bg-white/5">
             {cells.map((iso, idx) => {
               if (!iso) {
-                return <div key={`empty-${idx}`} className="bg-[#151515] min-h-[76px]" />;
+                return <div key={`empty-${idx}`} className="bg-[#0D1C33] min-h-[76px]" />;
               }
               const dayNum = Number(iso.split('-')[2]);
               const count = dayMap[iso]?.length ?? 0;
@@ -109,8 +109,8 @@ export function AdminCalendarPage() {
                   onClick={() => setSelectedDate(iso)}
                   className={`min-h-[76px] p-2 text-left flex flex-col justify-between transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#262626] outline-1 outline-[#FACC15] z-10'
-                      : 'bg-[#1C1C1C] hover:bg-[#232323]'
+                      ? 'bg-[#162E52] outline-1 outline-[#FACC15] z-10'
+                      : 'bg-[#10223D] hover:bg-[#162E52]'
                   }`}
                 >
                   <span
@@ -119,7 +119,7 @@ export function AdminCalendarPage() {
                         ? 'text-[#FACC15] font-semibold'
                         : isSelected
                           ? 'text-white font-semibold'
-                          : 'text-[#A3A3A3]'
+                          : 'text-[#B8C7DC]'
                     }`}
                   >
                     {dayNum}
@@ -137,8 +137,8 @@ export function AdminCalendarPage() {
         </div>
 
         {/* Selected Day Agenda */}
-        <section className="lg:col-span-4 bg-[#1C1C1C] border border-white/10 p-5 sm:p-6">
-          <p className="text-xs text-[#A3A3A3] mb-1">Selected Day</p>
+        <section className="lg:col-span-4 bg-[#10223D] border border-white/10 p-5 sm:p-6">
+          <p className="text-xs text-[#B8C7DC] mb-1">Selected Day</p>
           <h3 className="text-lg font-semibold text-white mb-5 font-mono tabular-nums">
             {formatShortDate(selectedDate)}
           </h3>
@@ -149,7 +149,7 @@ export function AdminCalendarPage() {
               <div className="h-16 bg-white/5 animate-pulse" />
             </div>
           ) : agenda.length === 0 ? (
-            <p className="text-sm text-[#A3A3A3] py-6 border-t border-white/10">
+            <p className="text-sm text-[#B8C7DC] py-6 border-t border-white/10">
               No appointments scheduled for this day.
             </p>
           ) : (
@@ -168,7 +168,7 @@ export function AdminCalendarPage() {
                     <StatusLabel status={booking.status} />
                   </div>
                   <p className="text-sm font-medium text-white">{booking.fullName}</p>
-                  <p className="text-xs text-[#A3A3A3] mt-0.5 truncate">
+                  <p className="text-xs text-[#B8C7DC] mt-0.5 truncate">
                     {booking.requestedServiceName} · {booking.zipCode}
                   </p>
                 </button>

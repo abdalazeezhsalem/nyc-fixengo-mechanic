@@ -44,15 +44,15 @@ export function AdminCustomersPage() {
         <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-bold text-white tracking-tight">
           Customers
         </h2>
-        <p className="text-sm text-[#A3A3A3] mt-1">
+        <p className="text-sm text-[#B8C7DC] mt-1">
           Customer directory grouped by phone number from <span className="font-mono">GET /api/customers/</span>.
         </p>
       </div>
 
-      <div className="bg-[#1C1C1C] border border-white/10 p-4">
+      <div className="bg-[#10223D] border border-white/10 p-4">
         <div className="relative max-w-md">
           <Search
-            className="h-4 w-4 text-[#A3A3A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="h-4 w-4 text-[#B8C7DC] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -61,7 +61,7 @@ export function AdminCustomersPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search customer, phone, vehicle, or ZIP..."
             aria-label="Search customers"
-            className="w-full bg-[#111111] border border-white/15 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]"
+            className="w-full bg-[#0A1628] border border-white/15 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#FACC15]"
           />
         </div>
       </div>
@@ -72,7 +72,7 @@ export function AdminCustomersPage() {
           <button
             type="button"
             onClick={() => void load()}
-            className="px-3 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#111111] cursor-pointer"
+            className="px-3 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#0A1628] cursor-pointer"
           >
             Retry
           </button>
@@ -80,10 +80,10 @@ export function AdminCustomersPage() {
       )}
 
       {!error && (isLoading || filtered.length > 0) ? (
-        <div className="bg-[#1C1C1C] border border-white/10 overflow-x-auto">
+        <div className="bg-[#10223D] border border-white/10 overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/10 text-xs text-[#A3A3A3]">
+              <tr className="border-b border-white/10 text-xs text-[#B8C7DC]">
                 <th className="py-3.5 px-5 font-medium">Customer</th>
                 <th className="py-3.5 px-5 font-medium">Phone</th>
                 <th className="py-3.5 px-5 font-medium">Vehicles</th>
@@ -106,20 +106,20 @@ export function AdminCustomersPage() {
                       <td className="py-3.5 px-5 text-white font-medium whitespace-nowrap">
                         {customer.fullName}
                       </td>
-                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#D4D4D4] whitespace-nowrap">
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#DCE6F2] whitespace-nowrap">
                         {customer.phoneNumber}
                       </td>
-                      <td className="py-3.5 px-5 text-xs text-[#A3A3A3]">
+                      <td className="py-3.5 px-5 text-xs text-[#B8C7DC]">
                         {customer.vehicles.join(', ')}
                       </td>
-                      <td className="py-3.5 px-5 text-xs text-[#A3A3A3] whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-xs text-[#B8C7DC] whitespace-nowrap">
                         {customer.latestServiceAddress} ·{' '}
                         <span className="font-mono tabular-nums">{customer.latestZipCode}</span>
                       </td>
                       <td className="py-3.5 px-5 font-mono tabular-nums text-right text-white">
                         {customer.totalBookings}
                       </td>
-                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#A3A3A3] whitespace-nowrap">
+                      <td className="py-3.5 px-5 font-mono tabular-nums text-xs text-[#B8C7DC] whitespace-nowrap">
                         {formatShortDate(customer.lastBookingDate)}
                       </td>
                     </tr>

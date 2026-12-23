@@ -9,11 +9,11 @@ const STEPS = [
     step: '02',
     title: 'Confirm Time and Estimate',
     description:
-      'The mechanic reviews your request, checks parts availability, and contacts you directly by phone or message to confirm the appointment.',
+      'FixNGo reviews your request, checks parts availability, and contacts you directly by phone or message to confirm the appointment.',
   },
   {
     step: '03',
-    title: 'Mechanic Comes to You',
+    title: 'Technician Comes to You',
     description:
       'Your appointment status updates to On The Way. Meet briefly at your parked car to hand over the keys and verify access.',
   },
@@ -27,7 +27,7 @@ const STEPS = [
 
 export function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="py-20 sm:py-24 bg-[#111111] border-b border-white/10">
+    <section id="how-it-works" className="py-20 sm:py-24 bg-[#10223D] border-b border-white/10">
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <div className="max-w-2xl mb-14">
           <p className="text-sm font-medium text-[#FACC15] mb-3">How It Works</p>
@@ -43,7 +43,7 @@ export function HowItWorksSection() {
                 {item.step}
               </span>
               <h3 className="text-lg font-semibold text-white mb-2">{item.title}</h3>
-              <p className="text-sm text-[#A3A3A3] leading-relaxed">{item.description}</p>
+              <p className="text-sm text-[#B8C7DC] leading-relaxed">{item.description}</p>
             </div>
           ))}
         </div>

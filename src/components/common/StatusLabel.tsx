@@ -42,7 +42,7 @@ const STATUS_STYLE_MAP: Record<
     barClass: 'bg-emerald-400',
   },
   [BookingStatus.CANCELLED]: {
-    colorClass: 'text-[#A3A3A3]',
+    colorClass: 'text-[#B8C7DC]',
     icon: XCircle,
     barClass: 'bg-neutral-500',
   },
