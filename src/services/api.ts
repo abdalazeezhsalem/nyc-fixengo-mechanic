@@ -15,7 +15,7 @@ export function setAuthFailureHandler(handler: ((reason?: string) => void) | nul
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 12000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -24,7 +24,7 @@ export const apiClient = axios.create({
 
 const refreshClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 12000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
