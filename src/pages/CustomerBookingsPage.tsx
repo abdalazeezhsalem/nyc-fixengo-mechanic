@@ -107,6 +107,12 @@ export function CustomerBookingsPage() {
 
           <div className="flex items-center gap-3">
             <Link
+              to="/#testimonials"
+              className="hidden sm:inline-flex px-3.5 py-2 text-xs font-medium text-white border border-white/15 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors whitespace-nowrap"
+            >
+              Leave a Review
+            </Link>
+            <Link
               to="/book-now"
               className="hidden sm:inline-flex px-4 py-2 text-xs font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] transition-colors whitespace-nowrap"
             >

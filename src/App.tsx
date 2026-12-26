@@ -19,6 +19,7 @@ import { AdminBookingsPage } from './pages/admin/AdminBookingsPage';
 import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
 import { AdminServicesPage } from './pages/admin/AdminServicesPage';
 import { AdminCalendarPage } from './pages/admin/AdminCalendarPage';
+import { AdminShowcasePage } from './pages/admin/AdminShowcasePage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 
 export default function App() {
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="customers" element={<AdminCustomersPage />} />
             <Route path="services" element={<AdminServicesPage />} />
             <Route path="calendar" element={<AdminCalendarPage />} />
+            <Route path="showcase" element={<AdminShowcasePage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

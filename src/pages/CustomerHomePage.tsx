@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { HeroSection } from '../components/customer/HeroSection';
+import { RepairGallerySection } from '../components/customer/RepairGallerySection';
+import { TestimonialsSection } from '../components/customer/TestimonialsSection';
 import { useSiteData } from '../components/customer/SiteLayout';
 import { FIXNGO_BRAND } from '../constants/brand';
 import { NYC_BOROUGH_AREAS } from '../services/mockAdapter';
@@ -42,7 +44,7 @@ const PREVIEW_SERVICE_LABELS = [
 ];
 
 export function CustomerHomePage() {
-  const { services, settings } = useSiteData();
+  const { services, settings, testimonials, gallery, reload } = useSiteData();
   const navigate = useNavigate();
 
   const hasCustomPhone =
@@ -141,6 +143,18 @@ export function CustomerHomePage() {
           </div>
         </div>
       </section>
+
+      {/* Completed Repair Photos Gallery */}
+      <RepairGallerySection photos={gallery} />
+
+      {/* Customer Reviews */}
+      <TestimonialsSection
+        testimonials={testimonials}
+        onBookClick={() => navigate('/book-now')}
+        onReviewCreated={() => {
+          void reload();
+        }}
+      />
 
       {/* Final Booking Call-to-Action */}
       <section className="py-16 sm:py-20 bg-[#10223D]">

@@ -376,6 +376,7 @@ REST_FRAMEWORK = {
         "login": "5/min",
         "register": "5/hour",
         "booking_create": "10/hour",
+        "review_create": "5/hour",
     },
 }
 
@@ -466,3 +467,8 @@ def build_logging(*, debug: bool, log_level: str | None = None) -> dict:
 
 DJANGO_LOG_LEVEL = config("DJANGO_LOG_LEVEL", default="INFO")
 LOGGING = build_logging(debug=DEBUG, log_level=DJANGO_LOG_LEVEL)
+
+# Optional Supabase Storage configuration for mechanic repair gallery photos.
+SUPABASE_URL = config("SUPABASE_URL", default="")
+SUPABASE_SERVICE_ROLE_KEY = config("SUPABASE_SERVICE_ROLE_KEY", default="")
+SUPABASE_STORAGE_BUCKET = config("SUPABASE_STORAGE_BUCKET", default="repair-photos")

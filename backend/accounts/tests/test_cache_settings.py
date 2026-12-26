@@ -65,5 +65,6 @@ class CacheSettingsTests(SimpleTestCase):
                 "login": "5/min",
                 "register": "5/hour",
                 "booking_create": "10/hour",
+                "review_create": "5/hour",
             },
         )

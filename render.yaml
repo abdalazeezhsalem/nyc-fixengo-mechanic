@@ -73,6 +73,14 @@ services:
       - key: EMAIL_USE_SSL
         value: "False"
 
+      # Optional Supabase Storage settings (required for uploading repair gallery photos)
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: "repair-photos"
+
       # Logging (DEBUG, INFO, WARNING, ERROR, CRITICAL)
       - key: DJANGO_LOG_LEVEL
         value: "INFO"

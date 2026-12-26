@@ -1,3 +1,3 @@
-from .settings_models import BusinessSettings, Testimonial
+from .settings_models import BusinessSettings, RepairPhoto, Testimonial
 
-__all__ = ["BusinessSettings", "Testimonial"]
+__all__ = ["BusinessSettings", "RepairPhoto", "Testimonial"]

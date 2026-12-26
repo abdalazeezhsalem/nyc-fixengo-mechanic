@@ -167,8 +167,41 @@ export interface TestimonialItem {
   authorName: string;
   borough: string;
   vehicleLabel: string;
+  rating: number;
   comment: string;
+  isPublished?: boolean;
   createdAt: string;
+}
+
+export interface CreateTestimonialPayload {
+  authorName?: string;
+  borough: string;
+  vehicleLabel?: string;
+  rating: number;
+  comment: string;
+}
+
+export interface RepairPhotoItem {
+  id: string;
+  title: string;
+  vehicleLabel: string;
+  borough: string;
+  serviceName: string;
+  caption: string;
+  imageUrl: string;
+  isPublished: boolean;
+  createdAt: string;
+}
+
+export interface CreateRepairPhotoPayload {
+  image?: File;
+  imageUrl?: string;
+  title: string;
+  vehicleLabel?: string;
+  borough?: string;
+  serviceName?: string;
+  caption?: string;
+  isPublished?: boolean;
 }
 
 export interface BoroughArea {

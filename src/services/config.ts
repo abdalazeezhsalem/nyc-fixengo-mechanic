@@ -130,4 +130,9 @@ export const API_ENDPOINTS = {
   customers: '/customers/',
   settings: '/settings/',
   testimonials: '/testimonials/',
+  testimonialsManage: '/testimonials/manage/',
+  testimonialDetail: (id: string) => `/testimonials/${id}/`,
+  gallery: '/gallery/',
+  galleryManage: '/gallery/manage/',
+  galleryDetail: (id: string) => `/gallery/${id}/`,
 } as const;

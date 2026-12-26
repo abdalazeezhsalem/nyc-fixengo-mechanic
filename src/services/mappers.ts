@@ -9,6 +9,7 @@ import type {
   DashboardStats,
   ServiceItem,
   ServicePayload,
+  RepairPhotoItem,
   TestimonialItem,
 } from '../types';
 import type {
@@ -16,6 +17,7 @@ import type {
   ApiBookingStatus,
   ApiCreateBookingPayload,
   ApiCustomer,
+  ApiRepairPhoto,
   ApiService,
   ApiServicePayload,
   ApiSettings,
@@ -258,7 +260,23 @@ export function mapTestimonialFromApi(dto: ApiTestimonial): TestimonialItem {
     authorName: dto.author_name,
     borough: dto.borough,
     vehicleLabel: dto.vehicle_label,
+    rating: dto.rating ?? 5,
     comment: dto.comment,
+    isPublished: dto.is_published ?? true,
+    createdAt: dto.created_at,
+  };
+}
+
+export function mapRepairPhotoFromApi(dto: ApiRepairPhoto): RepairPhotoItem {
+  return {
+    id: String(dto.id),
+    title: dto.title,
+    vehicleLabel: dto.vehicle_label,
+    borough: dto.borough,
+    serviceName: dto.service_name,
+    caption: dto.caption,
+    imageUrl: dto.image_url,
+    isPublished: dto.is_published,
     createdAt: dto.created_at,
   };
 }

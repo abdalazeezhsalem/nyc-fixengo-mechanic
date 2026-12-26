@@ -3,12 +3,18 @@ import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { MobileStickyBar } from './MobileStickyBar';
 import { usePublicData } from '../../hooks/usePublicData';
-import type { BusinessSettings, ServiceItem, TestimonialItem } from '../../types';
+import type {
+  BusinessSettings,
+  RepairPhotoItem,
+  ServiceItem,
+  TestimonialItem,
+} from '../../types';
 
 export interface PublicSiteContext {
   services: ServiceItem[];
   settings: BusinessSettings;
   testimonials: TestimonialItem[];
+  gallery: RepairPhotoItem[];
   isLoading: boolean;
   error: string | null;
   reload: () => Promise<void>;

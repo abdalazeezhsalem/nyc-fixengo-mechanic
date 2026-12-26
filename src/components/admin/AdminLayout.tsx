@@ -6,6 +6,7 @@ import {
   Users,
   Wrench,
   Calendar,
+  Camera,
   Settings,
   ArrowLeft,
   Menu,
@@ -21,6 +22,7 @@ const ADMIN_NAV = [
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/services', label: 'Services', icon: Wrench },
   { to: '/admin/calendar', label: 'Calendar', icon: Calendar },
+  { to: '/admin/showcase', label: 'Reviews & Gallery', icon: Camera },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

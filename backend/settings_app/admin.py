@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import BusinessSettings, Testimonial
+from .models import BusinessSettings, RepairPhoto, Testimonial
 
 
 @admin.register(BusinessSettings)
@@ -18,6 +18,20 @@ class BusinessSettingsAdmin(admin.ModelAdmin):
 
 @admin.register(Testimonial)
 class TestimonialAdmin(admin.ModelAdmin):
-    list_display = ("author_name", "borough", "vehicle_label", "is_published", "created_at")
-    list_filter = ("is_published", "borough")
+    list_display = (
+        "author_name",
+        "borough",
+        "vehicle_label",
+        "rating",
+        "is_published",
+        "created_at",
+    )
+    list_filter = ("is_published", "rating", "borough")
     search_fields = ("author_name", "borough", "vehicle_label", "comment")
+
+
+@admin.register(RepairPhoto)
+class RepairPhotoAdmin(admin.ModelAdmin):
+    list_display = ("title", "vehicle_label", "borough", "service_name", "is_published", "created_at")
+    list_filter = ("is_published", "borough", "service_name")
+    search_fields = ("title", "vehicle_label", "borough", "service_name", "caption")

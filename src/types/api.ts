@@ -138,6 +138,28 @@ export interface ApiTestimonial {
   author_name: string;
   borough: string;
   vehicle_label: string;
+  rating: number;
   comment: string;
+  is_published?: boolean;
+  created_at: string;
+}
+
+export interface ApiCreateTestimonialPayload {
+  author_name?: string;
+  borough: string;
+  vehicle_label?: string;
+  rating: number;
+  comment: string;
+}
+
+export interface ApiRepairPhoto {
+  id: number;
+  title: string;
+  vehicle_label: string;
+  borough: string;
+  service_name: string;
+  caption: string;
+  image_url: string;
+  is_published: boolean;
   created_at: string;
 }

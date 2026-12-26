@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -53,15 +55,51 @@ class BusinessSettings(models.Model):
 
 
 class Testimonial(models.Model):
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="testimonials",
+    )
     author_name = models.CharField(max_length=120)
     borough = models.CharField(max_length=80)
     vehicle_label = models.CharField(max_length=120)
+    rating = models.PositiveSmallIntegerField(
+        default=5,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
     comment = models.TextField()
-    is_published = models.BooleanField(default=False)
+    is_published = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]
 
     def __str__(self):
         return f"{self.author_name} ({self.borough})"
+
+
+class RepairPhoto(models.Model):
+    title = models.CharField(max_length=120)
+    vehicle_label = models.CharField(max_length=120, blank=True, default="")
+    borough = models.CharField(max_length=80, blank=True, default="")
+    service_name = models.CharField(max_length=100, blank=True, default="")
+    caption = models.TextField(blank=True, default="")
+    image_url = models.URLField(max_length=500)
+    storage_path = models.CharField(max_length=300, blank=True, default="")
+    is_published = models.BooleanField(default=True)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="repair_photos",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.title
