@@ -16,7 +16,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<AuthUser>;
   loginCustomer: (email: string, password: string) => Promise<AuthUser>;
   registerCustomer: (payload: CustomerRegisterPayload) => Promise<AuthUser>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -98,10 +98,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loggedIn;
   }, []);
 
-  const logout = useCallback(() => {
-    authService.logout();
-    setUser(null);
-    setAuthNotice(null);
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } finally {
+      setUser(null);
+      setAuthNotice(null);
+    }
   }, []);
 
   const clearAuthNotice = useCallback(() => {

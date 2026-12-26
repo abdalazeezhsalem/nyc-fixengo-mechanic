@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Search, RefreshCw, ClipboardList } from 'lucide-react';
-import { useAdminBookings } from '../../hooks/useAdminBookings';
+import { Search, RefreshCw, ClipboardList, ChevronLeft, ChevronRight } from 'lucide-react';
+import { canNavigatePage, useAdminBookings } from '../../hooks/useAdminBookings';
 import { ALL_BOOKING_STATUSES, BOOKING_STATUS_LABELS } from '../../types';
 import type { BookingRecord, BookingStatus } from '../../types';
 import { StatusLabel } from '../../components/common/StatusLabel';
@@ -10,14 +10,21 @@ import { formatShortDate } from '../../utils/dashboardStats';
 
 export function AdminBookingsPage() {
   const {
-    allBookings,
     bookings,
     filters,
+    page,
+    pageSize,
+    count,
+    totalPages,
+    hasNext,
+    hasPrevious,
     isLoading,
+    isSearchPending,
     error,
     setStatusFilter,
     setSearch,
     setPreferredDate,
+    setPage,
     resetFilters,
     updateBooking,
     deleteBooking,
@@ -205,12 +212,54 @@ export function AdminBookingsPage() {
             </table>
           </div>
 
-          {!isLoading && bookings.length > 0 && (
-            <div className="px-5 py-3.5 border-t border-white/10 text-xs text-[#B8C7DC] font-mono tabular-nums">
-              Showing {bookings.length} of {allBookings.length} booking
-              {allBookings.length === 1 ? '' : 's'}
-            </div>
-          )}
+          {!isLoading && bookings.length > 0 && (() => {
+            const startIndex = (page - 1) * pageSize + 1;
+            const endIndex = startIndex + bookings.length - 1;
+            return (
+              <div className="px-5 py-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#B8C7DC] font-mono tabular-nums">
+                <span>
+                  Showing {startIndex}–{endIndex} of {count} booking
+                  {count === 1 ? '' : 's'}
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <span className="mr-1">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPage(page - 1)}
+                    disabled={
+                      !canNavigatePage({
+                        isLoading,
+                        isSearchPending,
+                        hasTarget: hasPrevious,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-sans font-medium text-white bg-[#0A1628] border border-white/15 hover:border-[#FACC15] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-white/15 transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Previous</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage(page + 1)}
+                    disabled={
+                      !canNavigatePage({
+                        isLoading,
+                        isSearchPending,
+                        hasTarget: hasNext,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-sans font-medium text-white bg-[#0A1628] border border-white/15 hover:border-[#FACC15] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-white/15 transition-colors cursor-pointer"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       ) : (
         !error && (

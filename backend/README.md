@@ -12,11 +12,39 @@ Standalone Django 6.1 + DRF + Simple JWT + PostgreSQL backend conforming to the 
 
 ## Environment Variables
 
-Copy `backend/.env.example` to `backend/.env` and configure:
+Copy `backend/.env.example` to `backend/.env` and configure (never commit secrets):
 
-- `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `SECURE_PROXY_SSL_HEADER_ENABLED`
-- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`
-- `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `DEFAULT_FROM_EMAIL` (used when `DEBUG=False` via Django 6.1 `MAILERS`)
+### Required in Production (`DEBUG=False`)
+- `SECRET_KEY` — Long random Django secret key
+- `DEBUG` — Set to `False` in production
+- `ALLOWED_HOSTS` — Comma-separated hostnames (e.g., `<service>.onrender.com`)
+- `CORS_ALLOWED_ORIGINS` — Comma-separated HTTPS frontend origins (e.g., `https://<app>.vercel.app`)
+- `CSRF_TRUSTED_ORIGINS` — Comma-separated HTTPS backend/custom origins
+- `DATABASE_URL` — PostgreSQL URL (recommended for Supabase Session Pooler on port `5432` with `?sslmode=require` and URL-encoded password); takes precedence over `DB_*`
+- `REDIS_URL` — Managed Redis URL (`redis://` or TLS `rediss://`) required for shared DRF throttling cache (`LocMemCache` is disallowed when `DEBUG=False`)
+
+### Database Tuning & Security Defaults
+- `DB_CONN_MAX_AGE` — Default `0` in dev, `60` in prod (`0` recommended with Supabase Pooler / multi-worker deployments)
+- `DB_CONN_HEALTH_CHECKS` — Default `True`
+- `DB_SSLMODE` — Precedence: `DB_SSLMODE` > `DATABASE_URL ?sslmode=` > `require` when `DEBUG=False`
+- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` — Fallback only when `DATABASE_URL` is empty
+- `SECURE_PROXY_SSL_HEADER_ENABLED`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD`, `SECURE_CONTENT_TYPE_NOSNIFF`
+- `DJANGO_LOG_LEVEL` — `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL` (default `INFO`)
+
+### Optional in Production (SMTP Email via Django 6.1 `MAILERS`)
+- `DEFAULT_FROM_EMAIL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`
+
+## Render Deployment
+
+A ready-to-use Blueprint is provided in [`../render.yaml`](../render.yaml):
+
+- **Root Directory:** `backend`
+- **Python Version:** `3.12.9`
+- **Build Command:** `pip install -r requirements.txt && python manage.py collectstatic --noinput`
+- **Start Command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile - --error-logfile -`
+- **Health Check Path:** `/api/health/` (returns `200 {"status": "ok"}` or `503 {"status": "unavailable"}`; exempted from `SECURE_SSL_REDIRECT` for internal platform probes)
+- **Migrations:** Run `python manage.py migrate` via `preDeployCommand` (paid plans) or Render Shell before serving traffic. Never auto-run migrations inside `startCommand` on every restart.
+
 
 ## Local Setup
 
@@ -50,13 +78,13 @@ python manage.py runserver 8000
 - `DELETE /api/services/{id}/` — Mechanic delete (`409` if referenced by bookings)
 
 ### Bookings
-- `POST /api/bookings/` — Public create (throttled `10/hour`; attaches customer only if authenticated as `CUSTOMER`)
-- `GET /api/bookings/` — Mechanic list (`status`, `search`, `preferred_date`; plain array)
-- `GET /api/bookings/{id}/` — Mechanic retrieve
+- `POST /api/bookings/` — Public create (throttled `10/hour`; attaches customer only if authenticated as `CUSTOMER`; returns single booking object)
+- `GET /api/bookings/` — Mechanic paginated list (`status`, `search`, `preferred_date`, `preferred_date_after`, `preferred_date_before`, `page`, `page_size`; inclusive date range; default `20`, max `100`; returns `{count, next, previous, results}` ordered by `-created_at, -id`)
+- `GET /api/bookings/{id}/` — Mechanic retrieve (single booking object)
 - `PATCH /api/bookings/{id}/` — Mechanic update (`status`, `admin_notes`, `preferred_date`, `preferred_time` only)
 - `DELETE /api/bookings/{id}/` — Mechanic delete
-- `GET /api/bookings/stats/` — Mechanic aggregate counts
-- `GET /api/bookings/my-bookings/` — Authenticated customer's own bookings
+- `GET /api/bookings/stats/` — Mechanic aggregate counts (single object)
+- `GET /api/bookings/my-bookings/` — Authenticated customer's paginated own bookings (`page`, `page_size`; default `10`, max `50`; returns `{count, next, previous, results}` ordered by `-created_at, -id`)
 
 ### Customers, Settings & Testimonials
 - `GET /api/customers/` — Mechanic-only directory grouped by normalized phone digits
@@ -67,6 +95,28 @@ python manage.py runserver 8000
 ### OpenAPI Documentation
 - `GET /api/schema/` — OpenAPI schema
 - `GET /api/docs/` — Swagger UI
+
+## Scheduled Maintenance (Expired JWT Cleanup)
+
+Because `rest_framework_simplejwt.token_blacklist` is enabled with refresh token rotation and blacklisting, expired records accumulate over time in the `OutstandingToken` and `BlacklistedToken` tables.
+
+Schedule SimpleJWT's official management command to run **once daily** inside the Django backend environment:
+
+```bash
+python manage.py flushexpiredtokens
+```
+
+- **Production database & environment:** Execute the job with the same Python virtual environment and production environment variables used by the web service (including `SECRET_KEY`, `DB_*`, and `REDIS_URL` when `DEBUG=False`) so it targets the production PostgreSQL database without hardcoding or exposing secrets.
+- **Safe for active sessions:** `flushexpiredtokens` only deletes outstanding tokens whose expiration time (`expires_at`) has already passed (along with their linked blacklist entries). Valid, unexpired refresh tokens—and unexpired blacklisted tokens that must still be rejected—are left intact.
+- **Prerequisite:** Ensure `token_blacklist` migrations have been applied in production via `python manage.py migrate`.
+
+Example daily cron entry (03:00 UTC), replacing placeholders with your server paths:
+
+```cron
+0 3 * * * cd /path/to/backend && /path/to/venv/bin/python manage.py flushexpiredtokens
+```
+
+If your hosting platform provides a built-in scheduled task or cron job feature instead of a system crontab, configure it to run `/path/to/venv/bin/python manage.py flushexpiredtokens` (or `python manage.py flushexpiredtokens` inside your backend container) once per day.
 
 ## Checks & Tests
 

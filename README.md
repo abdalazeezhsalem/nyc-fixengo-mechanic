@@ -37,3 +37,27 @@ In live mode, the Django backend allows `http://localhost:3000` and `http://127.
 ## Backend Documentation
 
 See [`backend/README.md`](./backend/README.md) for backend setup, environment variables, migrations, API endpoints, and test commands.
+
+## Deployment (Vercel + Render + Supabase PostgreSQL)
+
+Architecture:
+
+`React + Vercel → Django REST API + Render → Supabase PostgreSQL` (with a separate managed Redis service required when `DEBUG=False`).
+
+### Frontend — Vercel
+
+- **Framework Preset:** Vite (`npm run build`, output directory `dist`).
+- **SPA Routing:** `vercel.json` rewrites all routes to `/index.html` so React Router paths work after page refresh.
+- **Required Production Environment Variables (no secrets in `VITE_*`):**
+  - `VITE_API_BASE_URL` — Full HTTPS URL of the Render Django API ending in `/api` (no trailing slash), e.g. `https://<your-backend>.onrender.com/api`
+  - `VITE_USE_MOCK_API` — Must be `false` in production (enforced by `src/services/config.ts`)
+
+### Backend — Render
+
+- Blueprint configuration is provided in [`render.yaml`](./render.yaml) (`rootDir: backend`, Python `3.12.9`, Gunicorn, WhiteNoise static collection, and health check `/api/health/`).
+- Database: **Supabase PostgreSQL Session Pooler** (port `5432`) via `DATABASE_URL` with `?sslmode=require`, `DB_CONN_MAX_AGE=0`, `DB_CONN_HEALTH_CHECKS=True`, and `DB_SSLMODE=require`.
+- Cache/Throttling: `REDIS_URL` is **required** when `DEBUG=False` (supports `redis://` and TLS `rediss://`; `LocMemCache` is never used in production).
+- API docs (`/api/schema/`, `/api/docs/`) are restricted to authenticated `MECHANIC` users when `DEBUG=False`.
+- After the first deploy (or via Render Shell / paid `preDeployCommand`), run `python manage.py migrate` and create the initial mechanic user with `python manage.py createsuperuser`. Schedule `python manage.py flushexpiredtokens` once daily.
+- See [`backend/README.md`](./backend/README.md) for the complete list of required and optional backend environment variables.
+

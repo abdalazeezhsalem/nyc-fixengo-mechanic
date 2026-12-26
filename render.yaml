@@ -1,0 +1,82 @@
+services:
+  - type: web
+    name: fixngo-backend
+    runtime: python
+    rootDir: backend
+    # Change to starter or higher for always-on production traffic (no free-tier spin-down).
+    plan: free
+    healthCheckPath: /api/health/
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile - --error-logfile -
+    # On paid Render plans, you can enable automatic migrations before each deploy:
+    # preDeployCommand: python manage.py migrate --noinput
+    envVars:
+      # Required runtime & security settings
+      - key: PYTHON_VERSION
+        value: "3.12.9"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        sync: false # e.g. fixngo-backend.onrender.com,api.yourdomain.com
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # e.g. https://your-app.vercel.app,https://yourdomain.com
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false # e.g. https://fixngo-backend.onrender.com,https://api.yourdomain.com
+
+      # Required database settings (Supabase PostgreSQL Session Pooler, port 5432)
+      - key: DATABASE_URL
+        sync: false # postgresql://postgres.<project-ref>:<url-encoded-password>@<pooler-host>:5432/postgres?sslmode=require
+      - key: DB_CONN_MAX_AGE
+        value: "0"
+      - key: DB_CONN_HEALTH_CHECKS
+        value: "True"
+      - key: DB_SSLMODE
+        value: "require"
+
+      # Required shared cache for production throttling (use rediss:// when TLS is enabled)
+      - key: REDIS_URL
+        sync: false
+
+      # HTTPS, proxy, cookies, and HSTS security headers
+      - key: SECURE_PROXY_SSL_HEADER_ENABLED
+        value: "True"
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: CSRF_COOKIE_SECURE
+        value: "True"
+      - key: SECURE_HSTS_SECONDS
+        value: "31536000"
+      - key: SECURE_HSTS_INCLUDE_SUBDOMAINS
+        value: "True"
+      - key: SECURE_HSTS_PRELOAD
+        value: "False"
+      - key: SECURE_CONTENT_TYPE_NOSNIFF
+        value: "True"
+
+      # Optional SMTP settings (required only if sending email notifications)
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: EMAIL_USE_SSL
+        value: "False"
+
+      # Logging (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+      - key: DJANGO_LOG_LEVEL
+        value: "INFO"
+
+# Optional daily maintenance job (requires a paid Render plan):
+# Schedule `python manage.py flushexpiredtokens` once daily in the backend environment
+# to remove expired SimpleJWT OutstandingToken/BlacklistedToken rows.

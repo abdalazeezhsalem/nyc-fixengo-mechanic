@@ -1,4 +1,5 @@
 import re
+from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 from rest_framework import serializers
@@ -7,9 +8,19 @@ from services.models import Service
 
 from ..models import Booking
 
+NYC_TZ = ZoneInfo("America/New_York")
+PHONE_ALLOWED_PATTERN = re.compile(r"^\+?[0-9\s().-]+$")
+
+
+def get_nyc_today():
+    return timezone.now().astimezone(NYC_TZ).date()
+
 
 def normalize_phone_digits(value: str) -> str:
     return re.sub(r"\D", "", value or "")
+
+
+FORBIDDEN_CREATE_FIELDS = {"admin_notes", "customer", "status", "reference_code", "id"}
 
 
 class BookingSerializer(serializers.ModelSerializer):
@@ -44,7 +55,6 @@ class BookingSerializer(serializers.ModelSerializer):
             "preferred_date",
             "preferred_time",
             "status",
-            "admin_notes",
             "created_at",
             "updated_at",
         ]
@@ -53,10 +63,21 @@ class BookingSerializer(serializers.ModelSerializer):
             "reference_code",
             "requested_service_name",
             "status",
-            "admin_notes",
             "created_at",
             "updated_at",
         ]
+
+    def to_internal_value(self, data):
+        if hasattr(data, "keys"):
+            forbidden_fields = sorted(set(data.keys()) & FORBIDDEN_CREATE_FIELDS)
+            if forbidden_fields:
+                raise serializers.ValidationError(
+                    {
+                        field: ["This field cannot be set."]
+                        for field in forbidden_fields
+                    }
+                )
+        return super().to_internal_value(data)
 
     def validate_full_name(self, value: str) -> str:
         cleaned = value.strip()
@@ -66,13 +87,21 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def validate_phone_number(self, value: str) -> str:
         cleaned = value.strip()
+        if not PHONE_ALLOWED_PATTERN.fullmatch(cleaned):
+            raise serializers.ValidationError("Enter a valid phone number (10–15 digits).")
         digits = normalize_phone_digits(cleaned)
         if len(digits) < 10 or len(digits) > 15:
             raise serializers.ValidationError("Enter a valid phone number (10–15 digits).")
         return cleaned
 
+    def validate_vehicle_make(self, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError("Vehicle make must be at least 2 characters long.")
+        return cleaned
+
     def validate_vehicle_year(self, value: int) -> int:
-        max_year = timezone.localdate().year + 1
+        max_year = get_nyc_today().year + 1
         if value < 1960 or value > max_year:
             raise serializers.ValidationError(
                 f"Enter a valid model year between 1960 and {max_year}."
@@ -105,9 +134,15 @@ class BookingSerializer(serializers.ModelSerializer):
         return cleaned
 
     def validate_preferred_date(self, value):
-        if value < timezone.localdate():
+        if value < get_nyc_today():
             raise serializers.ValidationError("Preferred date cannot be in the past.")
         return value
+
+
+class MechanicBookingSerializer(BookingSerializer):
+    class Meta(BookingSerializer.Meta):
+        fields = BookingSerializer.Meta.fields + ["admin_notes"]
+        read_only_fields = BookingSerializer.Meta.read_only_fields + ["admin_notes"]
 
 
 class BookingStatsSerializer(serializers.Serializer):

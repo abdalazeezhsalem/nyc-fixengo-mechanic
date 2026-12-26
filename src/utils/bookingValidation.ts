@@ -2,6 +2,8 @@ import type { BookingPayload } from '../types';
 
 export type BookingFieldErrors = Partial<Record<keyof BookingPayload, string>>;
 
+const PHONE_ALLOWED_PATTERN = /^\+?[0-9\s().-]+$/;
+
 export function normalizePhoneDigits(value: string): string {
   return value.replace(/\D/g, '');
 }
@@ -16,8 +18,13 @@ export function validateBookingPayload(
     errors.fullName = 'Enter the full name of the person meeting the mechanic.';
   }
 
-  const phoneDigits = normalizePhoneDigits(payload.phoneNumber);
-  if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+  const trimmedPhone = payload.phoneNumber.trim();
+  const phoneDigits = normalizePhoneDigits(trimmedPhone);
+  if (
+    !PHONE_ALLOWED_PATTERN.test(trimmedPhone) ||
+    phoneDigits.length < 10 ||
+    phoneDigits.length > 15
+  ) {
     errors.phoneNumber = 'Enter a valid phone number (10–15 digits).';
   }
 

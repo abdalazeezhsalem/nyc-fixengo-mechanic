@@ -95,7 +95,7 @@ export interface BookingRecord {
   preferredDate: string;
   preferredTime: string;
   status: BookingStatus;
-  adminNotes: string;
+  adminNotes?: string;
   createdAt: string;
   updatedAt: string;
   isSampleRecord?: boolean;
@@ -109,6 +109,20 @@ export interface BookingFilters {
   status?: BookingStatus | 'ALL';
   search?: string;
   preferredDate?: string;
+  preferredDateAfter?: string;
+  preferredDateBefore?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PaginatedResult<T> {
+  count: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+  results: T[];
 }
 
 export interface DashboardStats {

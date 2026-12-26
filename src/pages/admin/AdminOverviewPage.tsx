@@ -1,17 +1,79 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, RefreshCw } from 'lucide-react';
-import { useAdminBookings } from '../../hooks/useAdminBookings';
+import { bookingsService } from '../../services/bookingsService';
+import { normalizeApiError } from '../../services/api';
 import { ALL_BOOKING_STATUSES, BOOKING_STATUS_LABELS, BookingStatus } from '../../types';
-import type { BookingRecord } from '../../types';
+import type { BookingRecord, BookingUpdatePatch, DashboardStats } from '../../types';
 import { StatusLabel, getStatusBarClass } from '../../components/common/StatusLabel';
 import { BookingDetailDrawer } from '../../components/admin/BookingDetailDrawer';
 import { formatShortDate, formatStatusPercent } from '../../utils/dashboardStats';
 
+const EMPTY_STATS: DashboardStats = {
+  totalBookings: 0,
+  pendingBookings: 0,
+  confirmedBookings: 0,
+  onTheWayBookings: 0,
+  inProgressBookings: 0,
+  completedJobs: 0,
+  cancelledBookings: 0,
+};
+
 export function AdminOverviewPage() {
-  const { allBookings, stats, isLoading, error, updateBooking, deleteBooking, refresh } =
-    useAdminBookings();
+  const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS);
+  const [recentBookings, setRecentBookings] = useState<BookingRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(null);
+  const latestRequestIdRef = useRef(0);
+
+  const fetchOverview = useCallback(async () => {
+    const requestId = latestRequestIdRef.current + 1;
+    latestRequestIdRef.current = requestId;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const [nextStats, recentPage] = await Promise.all([
+        bookingsService.stats(),
+        bookingsService.list({ page: 1, pageSize: 6 }),
+      ]);
+      if (latestRequestIdRef.current !== requestId) return;
+      setStats(nextStats);
+      setRecentBookings(recentPage.results);
+    } catch (err) {
+      if (latestRequestIdRef.current !== requestId) return;
+      setStats(EMPTY_STATS);
+      setRecentBookings([]);
+      setError(normalizeApiError(err).message);
+    } finally {
+      if (latestRequestIdRef.current === requestId) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchOverview();
+  }, [fetchOverview]);
+
+  const refresh = useCallback(() => fetchOverview(), [fetchOverview]);
+
+  const updateBooking = useCallback(
+    async (id: string, patch: BookingUpdatePatch): Promise<BookingRecord> => {
+      const updated = await bookingsService.update(id, patch);
+      await fetchOverview();
+      return updated;
+    },
+    [fetchOverview]
+  );
+
+  const deleteBooking = useCallback(
+    async (id: string): Promise<void> => {
+      await bookingsService.remove(id);
+      await fetchOverview();
+    },
+    [fetchOverview]
+  );
 
   const statCards = [
     { label: 'Total Bookings', value: stats.totalBookings, accent: false },
@@ -29,8 +91,6 @@ export function AdminOverviewPage() {
     { status: BookingStatus.CANCELLED, count: stats.cancelledBookings },
   ];
 
-  const recentBookings = allBookings.slice(0, 6);
-
   return (
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -39,7 +99,8 @@ export function AdminOverviewPage() {
             Operations Overview
           </h2>
           <p className="text-sm text-[#B8C7DC] mt-1">
-            Summary computed from booking records (<span className="font-mono">GET /api/bookings/</span>).
+            Authoritative counts (<span className="font-mono">GET /api/bookings/stats/</span>) and
+            latest requests.
           </p>
         </div>
 

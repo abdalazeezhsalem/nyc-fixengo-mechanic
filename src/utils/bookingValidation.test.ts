@@ -108,3 +108,34 @@ test('rejects past dates and accepts same-day dates', () => {
     undefined
   );
 });
+
+test('rejects letters and disallowed symbols in phone numbers while allowing international formats', () => {
+  for (const invalidPhone of ['212-555-ABCD', '212#555*0144', '123+4567890', 'call 2125550144']) {
+    const errors = validateBookingPayload(
+      { ...validPayload, phoneNumber: invalidPhone },
+      '2026-12-19'
+    );
+    assert.equal(errors.phoneNumber, 'Enter a valid phone number (10–15 digits).');
+  }
+
+  for (const validPhone of ['+1 (212) 555-0144', '+44 20 7946 0958', '212-555-0144']) {
+    const errors = validateBookingPayload(
+      { ...validPayload, phoneNumber: validPhone },
+      '2026-12-19'
+    );
+    assert.equal(errors.phoneNumber, undefined);
+  }
+});
+
+test('enforces vehicleMake minimum trimmed length of 2 characters', () => {
+  assert.ok(
+    validateBookingPayload({ ...validPayload, vehicleMake: 'A' }, '2026-12-19').vehicleMake
+  );
+  assert.ok(
+    validateBookingPayload({ ...validPayload, vehicleMake: ' A ' }, '2026-12-19').vehicleMake
+  );
+  assert.equal(
+    validateBookingPayload({ ...validPayload, vehicleMake: 'VW' }, '2026-12-19').vehicleMake,
+    undefined
+  );
+});

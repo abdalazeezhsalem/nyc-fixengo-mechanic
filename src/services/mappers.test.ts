@@ -112,6 +112,34 @@ test('maps bookings between wire DTO and domain model cleanly', () => {
   });
 });
 
+test('maps customer booking without admin_notes without injecting a fake empty string', () => {
+  const customerDto: ApiBooking = {
+    id: 99,
+    reference_code: 'NYC-1099',
+    full_name: 'Sam Rivera',
+    phone_number: '(646) 555-0199',
+    vehicle_make: 'Toyota',
+    vehicle_model: 'Camry',
+    vehicle_year: 2022,
+    requested_service: 3,
+    requested_service_name: 'Oil Change',
+    problem_description: 'Regular oil change at home driveway.',
+    service_address: '100 Queens Blvd, Queens',
+    zip_code: '11375',
+    preferred_date: '2026-12-25',
+    preferred_time: '10:00',
+    status: 'PENDING',
+    created_at: '2026-12-20T12:00:00Z',
+    updated_at: '2026-12-20T12:00:00Z',
+  };
+
+  const domain = mapBookingFromApi(customerDto);
+  assert.equal(domain.id, '99');
+  assert.equal(domain.requestedServiceName, 'Oil Change');
+  assert.equal(domain.status, BookingStatus.PENDING);
+  assert.equal(domain.adminNotes, undefined);
+});
+
 test('maps services between wire DTO and domain model cleanly', () => {
   const dto: ApiService = {
     id: 3,

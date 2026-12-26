@@ -96,7 +96,8 @@ apiClient.interceptors.response.use(
       status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
-      !isAuthExcludedRequest(originalRequest.url)
+      !isAuthExcludedRequest(originalRequest.url) &&
+      !originalRequest.url?.includes(API_ENDPOINTS.authLogout)
     ) {
       originalRequest._retry = true;
       const hadAccess = Boolean(tokenStorage.getAccess());
@@ -124,6 +125,13 @@ function extractFirstMessage(value: unknown): string | undefined {
   if (typeof value === 'string' && value.trim()) return value;
   if (Array.isArray(value) && typeof value[0] === 'string' && value[0].trim()) return value[0];
   return undefined;
+}
+
+export function isRequestCanceled(error: unknown): boolean {
+  if (axios.isCancel(error)) return true;
+  if (axios.isAxiosError(error) && error.code === 'ERR_CANCELED') return true;
+  if (error instanceof Error && error.name === 'AbortError') return true;
+  return false;
 }
 
 export function normalizeApiError(error: unknown): ApiErrorShape {

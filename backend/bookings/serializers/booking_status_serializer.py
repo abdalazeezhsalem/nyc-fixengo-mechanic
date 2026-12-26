@@ -1,7 +1,7 @@
-from django.utils import timezone
 from rest_framework import serializers
 
 from ..models import Booking
+from .booking_serializer import get_nyc_today
 
 ALLOWED_UPDATE_FIELDS = {"status", "admin_notes", "preferred_date", "preferred_time"}
 
@@ -45,7 +45,7 @@ class BookingUpdateSerializer(serializers.ModelSerializer):
         instance = self.instance
         if instance is not None and value == instance.preferred_date:
             return value
-        if value < timezone.localdate():
+        if value < get_nyc_today():
             raise serializers.ValidationError("Preferred date cannot be in the past.")
         return value
 

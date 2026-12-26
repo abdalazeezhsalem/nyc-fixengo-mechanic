@@ -9,6 +9,7 @@ from ..serializers.login_serializer import (
     MechanicLoginSerializer,
     TokenPairResponseSerializer,
 )
+from ..serializers.logout_serializer import LogoutResponseSerializer, LogoutSerializer
 from ..serializers.registration_serializer import CustomerRegistrationSerializer
 from ..serializers.user_serializer import UserSerializer
 
@@ -56,6 +57,18 @@ class CurrentUserView(generics.RetrieveAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class LogoutView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = LogoutSerializer
+
+    @extend_schema(request=LogoutSerializer, responses={200: LogoutResponseSerializer})
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"detail": "Logged out successfully."}, status=status.HTTP_200_OK)
 
 
 class PublicTokenRefreshView(TokenRefreshView):

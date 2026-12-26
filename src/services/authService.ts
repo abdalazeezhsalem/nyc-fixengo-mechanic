@@ -19,6 +19,62 @@ async function fetchVerifiedUser(expectedRole?: AuthUser['role']): Promise<AuthU
   return user;
 }
 
+let activeLogoutPromise: Promise<void> | null = null;
+
+export interface LogoutDependencies {
+  useMockApi?: boolean;
+  post?: (
+    url: string,
+    body: { refresh: string },
+    config?: { headers?: Record<string, string> }
+  ) => Promise<unknown>;
+  getAccess?: () => string | null;
+  getRefresh?: () => string | null;
+  clear?: () => void;
+}
+
+/**
+ * Calls POST /api/auth/logout/ with the current refresh token (and access token
+ * header) before clearing stored tokens. Concurrent calls share a single
+ * in-flight request, and local tokens are always cleared even on error.
+ */
+export function performLogout(deps?: LogoutDependencies): Promise<void> {
+  if (activeLogoutPromise) {
+    return activeLogoutPromise;
+  }
+
+  const useMock = deps?.useMockApi ?? USE_MOCK_API;
+  const post = deps?.post ?? ((url, body, config) => apiClient.post(url, body, config));
+  const getAccess = deps?.getAccess ?? (() => tokenStorage.getAccess());
+  const getRefresh = deps?.getRefresh ?? (() => tokenStorage.getRefresh());
+  const clear = deps?.clear ?? (() => tokenStorage.clear());
+
+  const promise = (async () => {
+    const access = getAccess();
+    const refresh = getRefresh()?.trim() || null;
+
+    try {
+      if (!useMock && refresh) {
+        const config = access ? { headers: { Authorization: `Bearer ${access}` } } : undefined;
+        await post(API_ENDPOINTS.authLogout, { refresh }, config);
+      }
+    } catch {
+      // Never block local logout or leak token details if the server request fails.
+    } finally {
+      clear();
+    }
+  })();
+
+  activeLogoutPromise = promise;
+  void promise.finally(() => {
+    if (activeLogoutPromise === promise) {
+      activeLogoutPromise = null;
+    }
+  });
+
+  return promise;
+}
+
 export const authService = {
   async fetchMe(): Promise<AuthUser> {
     if (USE_MOCK_API) {
@@ -82,7 +138,7 @@ export const authService = {
     return mapUserFromApi(data);
   },
 
-  logout(): void {
-    tokenStorage.clear();
+  logout(): Promise<void> {
+    return performLogout();
   },
 };

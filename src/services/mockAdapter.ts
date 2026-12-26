@@ -1,3 +1,5 @@
+import { AxiosError, AxiosHeaders } from 'axios';
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { BookingStatus, getAllowedNextStatuses } from '../types';
 import type {
   BookingFilters,
@@ -8,6 +10,7 @@ import type {
   BusinessSettings,
   CustomerSummary,
   DashboardStats,
+  PaginatedResult,
   ServiceItem,
   ServicePayload,
   TestimonialItem,
@@ -23,7 +26,43 @@ const STORAGE_KEYS = {
   bookings: 'fixngo_mock_bookings_v1',
   services: 'fixngo_mock_services_v1',
   settings: 'fixngo_mock_settings_v1',
+  idempotency: 'fixngo_mock_booking_idempotency_v1',
 } as const;
+
+interface MockIdempotencyEntry {
+  requestHash: string;
+  bookingId: string;
+}
+
+function hashCanonicalString(input: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+function computeMockBookingHash(payload: BookingPayload): string {
+  const canonical = JSON.stringify({
+    fullName: payload.fullName.trim(),
+    phoneNumber: payload.phoneNumber.trim(),
+    vehicleMake: payload.vehicleMake.trim(),
+    vehicleModel: payload.vehicleModel.trim(),
+    vehicleYear: Number(payload.vehicleYear),
+    requestedServiceId: payload.requestedServiceId,
+    problemDescription: payload.problemDescription.trim(),
+    serviceAddress: payload.serviceAddress.trim(),
+    zipCode: payload.zipCode.trim(),
+    preferredDate: payload.preferredDate,
+    preferredTime: payload.preferredTime,
+  });
+  return hashCanonicalString(canonical);
+}
 
 export const NYC_BOROUGH_AREAS: BoroughArea[] = [
   {
@@ -322,8 +361,99 @@ function writeStorage<T>(key: string, value: T): void {
   }
 }
 
-function delay(ms = 220): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function createAbortError(): Error {
+  const err = new Error('Request canceled.');
+  err.name = 'AbortError';
+  return err;
+}
+
+function delay(ms = 220, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(createAbortError());
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(createAbortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function createMockHttpError(
+  status: number,
+  data: Record<string, unknown>,
+  url = '/bookings/'
+): AxiosError {
+  const config: InternalAxiosRequestConfig = {
+    headers: new AxiosHeaders(),
+    url,
+    method: 'get',
+  };
+  const response: AxiosResponse = {
+    status,
+    statusText: String(status),
+    headers: {},
+    config,
+    data,
+  };
+  return new AxiosError(`Request failed with status code ${status}`, undefined, config, undefined, response);
+}
+
+function isValidIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+function validateBookingDateFilters(filters: BookingFilters): {
+  preferredDate?: string;
+  preferredDateAfter?: string;
+  preferredDateBefore?: string;
+} {
+  const preferredDate = filters.preferredDate?.trim() || undefined;
+  const preferredDateAfter = filters.preferredDateAfter?.trim() || undefined;
+  const preferredDateBefore = filters.preferredDateBefore?.trim() || undefined;
+  const fieldErrors: Record<string, string[]> = {};
+
+  if (preferredDate && !isValidIsoDate(preferredDate)) {
+    fieldErrors.preferred_date = ['Enter a valid date.'];
+  }
+  if (preferredDateAfter && !isValidIsoDate(preferredDateAfter)) {
+    fieldErrors.preferred_date_after = ['Enter a valid date.'];
+  }
+  if (preferredDateBefore && !isValidIsoDate(preferredDateBefore)) {
+    fieldErrors.preferred_date_before = ['Enter a valid date.'];
+  }
+  if (
+    preferredDateAfter &&
+    preferredDateBefore &&
+    !fieldErrors.preferred_date_after &&
+    !fieldErrors.preferred_date_before &&
+    preferredDateAfter > preferredDateBefore
+  ) {
+    fieldErrors.preferred_date_after = [
+      'preferred_date_after must be on or before preferred_date_before.',
+    ];
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    throw createMockHttpError(400, fieldErrors, '/bookings/');
+  }
+
+  return { preferredDate, preferredDateAfter, preferredDateBefore };
 }
 
 function loadBookings(): BookingRecord[] {
@@ -350,11 +480,64 @@ function loadSettings(): BusinessSettings {
   return cloned;
 }
 
+function compareBookingsNewestFirst(a: BookingRecord, b: BookingRecord): number {
+  const dateCmp = b.createdAt.localeCompare(a.createdAt);
+  if (dateCmp !== 0) return dateCmp;
+  return b.id.localeCompare(a.id, undefined, { numeric: true });
+}
+
+export function paginateItems<T>(
+  items: T[],
+  requestedPage = 1,
+  requestedPageSize = 20,
+  maxPageSize = 100
+): PaginatedResult<T> {
+  const pageSize = Math.min(
+    maxPageSize,
+    Math.max(1, Math.floor(Number.isFinite(requestedPageSize) ? requestedPageSize : 20))
+  );
+  const page = Math.max(
+    1,
+    Math.floor(Number.isFinite(requestedPage) ? requestedPage : 1)
+  );
+  const count = items.length;
+  const totalPages = Math.max(1, Math.ceil(count / pageSize));
+  const start = (page - 1) * pageSize;
+  const results = items.slice(start, start + pageSize);
+
+  return {
+    count,
+    page,
+    pageSize,
+    totalPages,
+    hasNext: count > 0 && page < totalPages,
+    hasPrevious: count > 0 && page > 1,
+    results,
+  };
+}
+
 export const mockAdapter = {
-  async listBookings(filters: BookingFilters = {}): Promise<BookingRecord[]> {
-    await delay(240);
-    const all = [...loadBookings()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return filterBookings(all, filters);
+  async listBookings(
+    filters: BookingFilters = {},
+    options?: { signal?: AbortSignal }
+  ): Promise<PaginatedResult<BookingRecord>> {
+    await delay(240, options?.signal);
+    const validatedDates = validateBookingDateFilters(filters);
+    const all = [...loadBookings()].sort(compareBookingsNewestFirst);
+    const filtered = filterBookings(all, {
+      ...filters,
+      ...validatedDates,
+    });
+    const paginated = paginateItems(filtered, filters.page ?? 1, filters.pageSize ?? 20, 100);
+    if (paginated.count > 0 && paginated.page > paginated.totalPages) {
+      throw createMockHttpError(404, { detail: 'Invalid page.' }, '/bookings/');
+    }
+    return paginated;
+  },
+
+  async getBooking(id: string): Promise<BookingRecord | null> {
+    await delay(120);
+    return loadBookings().find((b) => b.id === id) ?? null;
   },
 
   async getBookingStats(): Promise<DashboardStats> {
@@ -362,11 +545,50 @@ export const mockAdapter = {
     return computeDashboardStats(loadBookings());
   },
 
-  async createBooking(payload: BookingPayload): Promise<BookingRecord> {
+  async createBooking(
+    payload: BookingPayload,
+    options?: { idempotencyKey?: string }
+  ): Promise<BookingRecord> {
     await delay(360);
-    const bookings = loadBookings();
     const services = loadServices();
     const matchedService = services.find((s) => s.id === payload.requestedServiceId);
+    if (!matchedService) {
+      throw createMockHttpError(
+        400,
+        { requested_service: ['Invalid service selected.'] },
+        '/bookings/'
+      );
+    }
+    if (!matchedService.isActive) {
+      throw createMockHttpError(
+        400,
+        { requested_service: ['The selected service is not currently active.'] },
+        '/bookings/'
+      );
+    }
+
+    const bookings = loadBookings();
+    const idempotencyKey = options?.idempotencyKey?.trim();
+    const idempotencyMap = idempotencyKey
+      ? readStorage<Record<string, MockIdempotencyEntry>>(STORAGE_KEYS.idempotency, {})
+      : null;
+    const requestHash = idempotencyKey ? computeMockBookingHash(payload) : '';
+
+    if (idempotencyKey && idempotencyMap && idempotencyMap[idempotencyKey]) {
+      const existingEntry = idempotencyMap[idempotencyKey];
+      if (existingEntry.requestHash !== requestHash) {
+        throw createMockHttpError(
+          409,
+          { detail: 'Idempotency-Key was already used with a different booking request.' },
+          '/bookings/'
+        );
+      }
+      const existingBooking = bookings.find((b) => b.id === existingEntry.bookingId);
+      if (existingBooking) {
+        return existingBooking;
+      }
+    }
+
     const now = new Date().toISOString();
     const created: BookingRecord = {
       id: `bk-${Date.now()}`,
@@ -377,7 +599,7 @@ export const mockAdapter = {
       vehicleModel: payload.vehicleModel.trim(),
       vehicleYear: Number(payload.vehicleYear),
       requestedServiceId: payload.requestedServiceId,
-      requestedServiceName: matchedService?.name ?? payload.requestedServiceName,
+      requestedServiceName: matchedService.name,
       problemDescription: payload.problemDescription.trim(),
       serviceAddress: payload.serviceAddress.trim(),
       zipCode: payload.zipCode.trim(),
@@ -390,6 +612,13 @@ export const mockAdapter = {
     };
     const next = [created, ...bookings];
     writeStorage(STORAGE_KEYS.bookings, next);
+    if (idempotencyKey && idempotencyMap) {
+      idempotencyMap[idempotencyKey] = {
+        requestHash,
+        bookingId: created.id,
+      };
+      writeStorage(STORAGE_KEYS.idempotency, idempotencyMap);
+    }
     return created;
   },
 
@@ -503,5 +732,6 @@ export const mockAdapter = {
       DEFAULT_SERVICES.map((s) => ({ ...s }))
     );
     writeStorage(STORAGE_KEYS.settings, { ...DEFAULT_SETTINGS });
+    writeStorage(STORAGE_KEYS.idempotency, {});
   },
 };

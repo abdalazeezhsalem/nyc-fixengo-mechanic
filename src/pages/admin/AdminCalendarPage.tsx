@@ -1,16 +1,27 @@
-import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useAdminBookings } from '../../hooks/useAdminBookings';
-import { buildCalendarDayMap, formatShortDate } from '../../utils/dashboardStats';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { bookingsService } from '../../services/bookingsService';
+import { isRequestCanceled, normalizeApiError } from '../../services/api';
+import {
+  buildCalendarDayMap,
+  formatShortDate,
+  getCalendarMonthDateRange,
+} from '../../utils/dashboardStats';
 import { getLocalTodayIso } from '../../utils/bookingValidation';
 import { StatusLabel } from '../../components/common/StatusLabel';
 import { BookingDetailDrawer } from '../../components/admin/BookingDetailDrawer';
-import type { BookingRecord } from '../../types';
+import type { BookingRecord, BookingUpdatePatch } from '../../types';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function AdminCalendarPage() {
-  const { allBookings, isLoading, updateBooking, deleteBooking } = useAdminBookings();
+  const [allBookings, setAllBookings] = useState<BookingRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const latestRequestIdRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const loadedMonthKeyRef = useRef<string | null>(null);
+
   const todayIso = getLocalTodayIso();
   const [cursor, setCursor] = useState(() => {
     const [y, m] = todayIso.split('-').map(Number);
@@ -19,13 +30,74 @@ export function AdminCalendarPage() {
   const [selectedDate, setSelectedDate] = useState(todayIso);
   const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(null);
 
-  const dayMap = useMemo(() => buildCalendarDayMap(allBookings), [allBookings]);
-
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
+  const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
   const firstDayOffset = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const monthLabel = cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const fetchMonthBookings = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const requestId = latestRequestIdRef.current + 1;
+    latestRequestIdRef.current = requestId;
+    const range = getCalendarMonthDateRange(year, month);
+
+    setIsLoading(true);
+    setError(null);
+    try {
+      const items = await bookingsService.listAll(
+        {
+          preferredDateAfter: range.startIso,
+          preferredDateBefore: range.endIso,
+        },
+        { signal: controller.signal }
+      );
+      if (latestRequestIdRef.current !== requestId || controller.signal.aborted) return;
+      loadedMonthKeyRef.current = monthKey;
+      setAllBookings(items);
+    } catch (err) {
+      if (isRequestCanceled(err) || latestRequestIdRef.current !== requestId) return;
+      // Keep displaying existing bookings when a refresh of the same month fails.
+      if (loadedMonthKeyRef.current !== monthKey) {
+        setAllBookings([]);
+      }
+      setError(normalizeApiError(err).message);
+    } finally {
+      if (latestRequestIdRef.current === requestId && !controller.signal.aborted) {
+        setIsLoading(false);
+      }
+    }
+  }, [year, month, monthKey]);
+
+  useEffect(() => {
+    void fetchMonthBookings();
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, [fetchMonthBookings]);
+
+  const updateBooking = useCallback(
+    async (id: string, patch: BookingUpdatePatch): Promise<BookingRecord> => {
+      const updated = await bookingsService.update(id, patch);
+      await fetchMonthBookings();
+      return updated;
+    },
+    [fetchMonthBookings]
+  );
+
+  const deleteBooking = useCallback(
+    async (id: string): Promise<void> => {
+      await bookingsService.remove(id);
+      await fetchMonthBookings();
+    },
+    [fetchMonthBookings]
+  );
+
+  const dayMap = useMemo(() => buildCalendarDayMap(allBookings), [allBookings]);
 
   const cells: (string | null)[] = [];
   for (let i = 0; i < firstDayOffset; i += 1) cells.push(null);
@@ -39,14 +111,45 @@ export function AdminCalendarPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-bold text-white tracking-tight">
-          Calendar
-        </h2>
-        <p className="text-sm text-[#B8C7DC] mt-1">
-          Scheduled appointments grouped by preferred service date.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 className="font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            Calendar
+          </h2>
+          <p className="text-sm text-[#B8C7DC] mt-1">
+            Scheduled appointments grouped by preferred service date.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void fetchMonthBookings()}
+          disabled={isLoading}
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#10223D] border border-white/15 hover:border-[#FACC15] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+          />
+          <span>Refresh Month</span>
+        </button>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="p-4 border border-red-500/40 bg-red-950/40 text-sm text-red-200 flex items-center justify-between gap-4"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void fetchMonthBookings()}
+            className="px-3.5 py-1.5 text-xs font-semibold bg-[#FACC15] text-[#0A1628] cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Monthly Grid */}

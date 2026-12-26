@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
-import { bookingsService } from '../../services/bookingsService';
+import { bookingsService, generateIdempotencyKey } from '../../services/bookingsService';
 import { normalizeApiError } from '../../services/api';
 import { USE_MOCK_API } from '../../services/config';
 import {
@@ -10,6 +10,11 @@ import {
   isValidNycZip,
   validateBookingPayload,
 } from '../../utils/bookingValidation';
+import {
+  createBookingSubmissionController,
+  createEmptyBookingForm,
+  formatBookingSubmitError,
+} from '../../utils/bookingSubmission';
 import { useAuth } from '../../context/AuthContext';
 import { BOOKING_STATUS_LABELS } from '../../types';
 import type { BookingFieldErrors } from '../../utils/bookingValidation';
@@ -32,30 +37,18 @@ const TIME_WINDOWS = [
   '05:00 PM',
 ];
 
-function createEmptyForm(serviceId = '', serviceName = '', boroughHint = ''): BookingPayload {
-  return {
-    fullName: '',
-    phoneNumber: '',
-    vehicleMake: '',
-    vehicleModel: '',
-    vehicleYear: '',
-    requestedServiceId: serviceId,
-    requestedServiceName: serviceName,
-    problemDescription: '',
-    serviceAddress: boroughHint ? `, ${boroughHint}, NY` : '',
-    zipCode: '',
-    preferredDate: getLocalTodayIso(),
-    preferredTime: '10:00 AM',
-  };
-}
-
 export function BookingFormSection({
   services,
   preselectedServiceId,
   preselectedBoroughHint,
 }: BookingFormSectionProps) {
   const { user, isAuthenticated, role } = useAuth();
-  const [form, setForm] = useState<BookingPayload>(() => createEmptyForm());
+  const submissionControllerRef = useRef(
+    createBookingSubmissionController(generateIdempotencyKey)
+  );
+  const [form, setForm] = useState<BookingPayload>(() =>
+    createEmptyBookingForm({ todayIso: getLocalTodayIso() })
+  );
   const [errors, setErrors] = useState<BookingFieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -127,6 +120,10 @@ export function BookingFormSection({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submissionControllerRef.current.isLocked()) {
+      return;
+    }
+
     setSubmitError(null);
 
     const validationErrors = validateBookingPayload(form);
@@ -137,12 +134,16 @@ export function BookingFormSection({
 
     setIsSubmitting(true);
     try {
-      const created = await bookingsService.create(form);
-      setConfirmation(created);
-      setErrors({});
+      const outcome = await submissionControllerRef.current.run((idempotencyKey) =>
+        bookingsService.create(form, { idempotencyKey })
+      );
+      if (!outcome.skipped) {
+        setConfirmation(outcome.result);
+        setErrors({});
+      }
     } catch (err) {
       const normalized = normalizeApiError(err);
-      setSubmitError(normalized.message);
+      setSubmitError(formatBookingSubmitError(normalized));
       if (normalized.fieldErrors) {
         setErrors((prev) => ({ ...prev, ...normalized.fieldErrors }));
       }
@@ -152,8 +153,25 @@ export function BookingFormSection({
   };
 
   const handleBookAnother = () => {
+    submissionControllerRef.current.resetKey();
+    const customerFullName =
+      isAuthenticated && role === 'CUSTOMER' && user
+        ? `${user.firstName} ${user.lastName}`.trim()
+        : '';
+    const matchedService = preselectedServiceId
+      ? services.find((s) => s.id === preselectedServiceId)
+      : undefined;
+
     setConfirmation(null);
-    setForm(createEmptyForm());
+    setForm(
+      createEmptyBookingForm({
+        todayIso: getLocalTodayIso(),
+        fullName: customerFullName,
+        serviceId: matchedService?.id ?? '',
+        serviceName: matchedService?.name ?? '',
+        boroughHint: preselectedBoroughHint ?? '',
+      })
+    );
     setErrors({});
     setSubmitError(null);
   };
@@ -191,7 +209,7 @@ export function BookingFormSection({
               <div>
                 <p className="text-white font-medium mb-1">Booking status workflow</p>
                 <p className="leading-relaxed">
-                  Pending → Confirmed → On The Way → In Progress → Completed
+                  Pending → Confirmed → On The Way → In Progress → Completed (or Cancelled)
                 </p>
               </div>
             </div>

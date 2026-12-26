@@ -53,6 +53,14 @@ export function filterBookings(
       return false;
     }
 
+    if (filters.preferredDateAfter && booking.preferredDate < filters.preferredDateAfter) {
+      return false;
+    }
+
+    if (filters.preferredDateBefore && booking.preferredDate > filters.preferredDateBefore) {
+      return false;
+    }
+
     if (search) {
       const haystack = [
         booking.referenceCode,
@@ -134,6 +142,18 @@ export function buildCalendarDayMap(
     map[date].sort((a, b) => a.preferredTime.localeCompare(b.preferredTime));
   }
   return map;
+}
+
+export function getCalendarMonthDateRange(
+  year: number,
+  monthIndex: number
+): { startIso: string; endIso: string } {
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const month = String(monthIndex + 1).padStart(2, '0');
+  return {
+    startIso: `${year}-${month}-01`,
+    endIso: `${year}-${month}-${String(daysInMonth).padStart(2, '0')}`,
+  };
 }
 
 export function formatShortDate(isoDate: string): string {

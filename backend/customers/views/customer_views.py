@@ -18,6 +18,8 @@ def _normalize_phone_digits(value: str) -> str:
 class CustomerListView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated, IsMechanic]
     serializer_class = CustomerSummarySerializer
+    # Empty queryset for drf-spectacular model introspection; get() queries Booking directly.
+    queryset = Booking.objects.none()
 
     @extend_schema(responses={200: CustomerSummarySerializer(many=True)})
     def get(self, request):

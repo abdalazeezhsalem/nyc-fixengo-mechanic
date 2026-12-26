@@ -63,7 +63,7 @@ export interface ApiBooking {
   preferred_date: string;
   preferred_time: string;
   status: ApiBookingStatus;
-  admin_notes: string;
+  admin_notes?: string;
   created_at: string;
   updated_at: string;
 }
@@ -97,6 +97,13 @@ export interface ApiStats {
   in_progress_bookings: number;
   completed_jobs: number;
   cancelled_bookings: number;
+}
+
+export interface ApiPaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
 }
 
 export interface ApiCustomer {

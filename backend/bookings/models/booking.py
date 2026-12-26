@@ -1,7 +1,9 @@
 import re
 
 from django.conf import settings
-from django.db import IntegrityError, models, transaction
+from django.db import IntegrityError, NotSupportedError, connection, models, transaction
+
+REFERENCE_CODE_SEQUENCE = "booking_reference_code_seq"
 
 
 class Booking(models.Model):
@@ -71,12 +73,33 @@ class Booking(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(
+                fields=["status", "preferred_date"],
+                name="booking_status_date_idx",
+            ),
+            models.Index(
+                fields=["-preferred_date", "-id"],
+                name="booking_pref_date_id_idx",
+            ),
+            models.Index(
+                fields=["-created_at"],
+                name="booking_created_at_idx",
+            ),
+        ]
 
     def can_transition_to(self, new_status: str) -> bool:
         return new_status in self.ALLOWED_TRANSITIONS.get(self.status, set())
 
     @classmethod
-    def _next_reference_code(cls) -> str:
+    def _next_reference_code_postgres(cls) -> str:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT nextval(%s)", [REFERENCE_CODE_SEQUENCE])
+            next_number = cursor.fetchone()[0]
+        return f"NYC-{next_number}"
+
+    @classmethod
+    def _next_reference_code_sqlite(cls) -> str:
         max_number = 1000
         for code in cls.objects.filter(reference_code__startswith="NYC-").values_list(
             "reference_code", flat=True
@@ -88,20 +111,57 @@ class Booking(models.Model):
                     max_number = number
         return f"NYC-{max_number + 1}"
 
+    @classmethod
+    def _next_reference_code(cls) -> str:
+        if connection.vendor == "postgresql":
+            return cls._next_reference_code_postgres()
+        if connection.vendor == "sqlite":
+            return cls._next_reference_code_sqlite()
+        raise NotSupportedError(
+            f"Automatic booking reference code generation is not supported on '{connection.vendor}'."
+        )
+
+    @classmethod
+    def _is_reference_code_unique_violation(
+        cls, exc: IntegrityError, candidate: str
+    ) -> bool:
+        cause = exc.__cause__
+        pgcode = getattr(cause, "sqlstate", None) or getattr(cause, "pgcode", None)
+        if pgcode is not None:
+            if pgcode != "23505":
+                return False
+            diag = getattr(cause, "diag", None)
+            column_name = getattr(diag, "column_name", None)
+            constraint_name = getattr(diag, "constraint_name", None)
+            if column_name == "reference_code":
+                return True
+            if isinstance(constraint_name, str) and constraint_name:
+                return "reference_code" in constraint_name
+            return cls.objects.filter(reference_code=candidate).exists()
+
+        message = str(exc).lower()
+        if "not null constraint failed" in message or "foreign key constraint failed" in message:
+            return False
+        if "unique constraint failed" in message:
+            return "reference_code" in message
+
+        return cls.objects.filter(reference_code=candidate).exists()
+
     def save(self, *args, **kwargs):
         if not self.reference_code and self._state.adding:
-            max_attempts = 10
+            max_attempts = 5
             for attempt in range(max_attempts):
                 candidate = self._next_reference_code()
                 self.reference_code = candidate
                 try:
                     with transaction.atomic():
                         return super().save(*args, **kwargs)
-                except IntegrityError:
+                except IntegrityError as exc:
                     self.reference_code = ""
-                    if attempt == max_attempts - 1 or not type(self).objects.filter(
-                        reference_code=candidate
-                    ).exists():
+                    if (
+                        attempt == max_attempts - 1
+                        or not self._is_reference_code_unique_violation(exc, candidate)
+                    ):
                         raise
             raise RuntimeError("Failed to allocate a unique booking reference code.")
         return super().save(*args, **kwargs)

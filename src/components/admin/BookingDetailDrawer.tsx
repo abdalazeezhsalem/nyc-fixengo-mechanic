@@ -35,7 +35,7 @@ export function BookingDetailDrawer({
   useEffect(() => {
     if (booking) {
       setStatus(booking.status);
-      setNotes(booking.adminNotes);
+      setNotes(booking.adminNotes ?? '');
       setConfirmDelete(false);
       setFeedback(null);
     }
@@ -47,14 +47,15 @@ export function BookingDetailDrawer({
   const allowedNext = getAllowedNextStatuses(booking.status);
   const selectableStatuses: BookingStatus[] = [booking.status, ...allowedNext];
   const isTerminal = allowedNext.length === 0;
-  const hasChanges = status !== booking.status || notes !== booking.adminNotes;
+  const currentNotes = booking.adminNotes ?? '';
+  const hasChanges = status !== booking.status || notes !== currentNotes;
 
   const handleSave = async () => {
     const patch: BookingUpdatePatch = {};
     if (status !== booking.status) {
       patch.status = status;
     }
-    if (notes !== booking.adminNotes) {
+    if (notes !== currentNotes) {
       patch.adminNotes = notes;
     }
     if (Object.keys(patch).length === 0) {
