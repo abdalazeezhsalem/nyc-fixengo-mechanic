@@ -472,3 +472,8 @@ LOGGING = build_logging(debug=DEBUG, log_level=DJANGO_LOG_LEVEL)
 SUPABASE_URL = config("SUPABASE_URL", default="")
 SUPABASE_SERVICE_ROLE_KEY = config("SUPABASE_SERVICE_ROLE_KEY", default="")
 SUPABASE_STORAGE_BUCKET = config("SUPABASE_STORAGE_BUCKET", default="repair-photos")
+
+# Optional OAuth settings for customer Google (Gmail) and Facebook sign-in.
+GOOGLE_CLIENT_ID = config("GOOGLE_CLIENT_ID", default="")
+FACEBOOK_APP_ID = config("FACEBOOK_APP_ID", default="")
+FACEBOOK_APP_SECRET = config("FACEBOOK_APP_SECRET", default="")

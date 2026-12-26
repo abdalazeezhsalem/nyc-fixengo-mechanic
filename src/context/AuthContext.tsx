@@ -15,6 +15,8 @@ interface AuthContextValue {
   clearAuthNotice: () => void;
   login: (email: string, password: string) => Promise<AuthUser>;
   loginCustomer: (email: string, password: string) => Promise<AuthUser>;
+  loginWithGoogle: (credential: string) => Promise<AuthUser>;
+  loginWithFacebook: (accessToken: string) => Promise<AuthUser>;
   registerCustomer: (payload: CustomerRegisterPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
@@ -90,6 +92,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loggedIn;
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential: string) => {
+    const loggedIn = await authService.loginWithGoogle(credential);
+    setAuthNotice(null);
+    setUser(loggedIn);
+    return loggedIn;
+  }, []);
+
+  const loginWithFacebook = useCallback(async (accessToken: string) => {
+    const loggedIn = await authService.loginWithFacebook(accessToken);
+    setAuthNotice(null);
+    setUser(loggedIn);
+    return loggedIn;
+  }, []);
+
   const registerCustomer = useCallback(async (payload: CustomerRegisterPayload) => {
     await authService.registerCustomer(payload);
     const loggedIn = await authService.loginCustomer(payload.email, payload.password);
@@ -122,6 +138,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearAuthNotice,
         login,
         loginCustomer,
+        loginWithGoogle,
+        loginWithFacebook,
         registerCustomer,
         logout,
       }}

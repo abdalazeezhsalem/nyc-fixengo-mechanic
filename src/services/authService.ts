@@ -123,6 +123,44 @@ export const authService = {
     }
   },
 
+  async loginWithGoogle(credential: string): Promise<AuthUser> {
+    if (USE_MOCK_API) {
+      throw new Error('Google sign-in requires live Django API mode (VITE_USE_MOCK_API=false).');
+    }
+    const { data } = await apiClient.post<ApiTokenPair>(API_ENDPOINTS.authGoogle, {
+      credential,
+    });
+    if (!data?.access || !data?.refresh) {
+      throw new Error('The server did not return valid authentication tokens.');
+    }
+    tokenStorage.setTokens(data);
+    try {
+      return await fetchVerifiedUser('CUSTOMER');
+    } catch (err) {
+      tokenStorage.clear();
+      throw err;
+    }
+  },
+
+  async loginWithFacebook(accessToken: string): Promise<AuthUser> {
+    if (USE_MOCK_API) {
+      throw new Error('Facebook sign-in requires live Django API mode (VITE_USE_MOCK_API=false).');
+    }
+    const { data } = await apiClient.post<ApiTokenPair>(API_ENDPOINTS.authFacebook, {
+      access_token: accessToken,
+    });
+    if (!data?.access || !data?.refresh) {
+      throw new Error('The server did not return valid authentication tokens.');
+    }
+    tokenStorage.setTokens(data);
+    try {
+      return await fetchVerifiedUser('CUSTOMER');
+    } catch (err) {
+      tokenStorage.clear();
+      throw err;
+    }
+  },
+
   async registerCustomer(payload: CustomerRegisterPayload): Promise<AuthUser> {
     if (USE_MOCK_API) {
       throw new Error('Registration requires live Django API mode (VITE_USE_MOCK_API=false).');

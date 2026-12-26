@@ -81,6 +81,14 @@ services:
       - key: SUPABASE_STORAGE_BUCKET
         value: "repair-photos"
 
+      # Optional OAuth settings for customer Google / Facebook login
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: FACEBOOK_APP_ID
+        sync: false
+      - key: FACEBOOK_APP_SECRET
+        sync: false
+
       # Logging (DEBUG, INFO, WARNING, ERROR, CRITICAL)
       - key: DJANGO_LOG_LEVEL
         value: "INFO"

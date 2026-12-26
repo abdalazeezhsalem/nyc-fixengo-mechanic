@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { SocialAuthButtons } from '../../components/auth/SocialAuthButtons';
 import { normalizeApiError } from '../../services/api';
 import { USE_MOCK_API } from '../../services/config';
 
 export function CustomerLoginPage() {
-  const { loginCustomer, authNotice, clearAuthNotice } = useAuth();
+  const { loginCustomer, loginWithGoogle, loginWithFacebook, authNotice, clearAuthNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const fromPath = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+  const redirectTarget = fromPath && !fromPath.startsWith('/admin') ? fromPath : '/my-bookings';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,8 +31,7 @@ export function CustomerLoginPage() {
     setIsSubmitting(true);
     try {
       await loginCustomer(email, password);
-      const target = fromPath && !fromPath.startsWith('/admin') ? fromPath : '/my-bookings';
-      navigate(target, { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch (err) {
       setError(normalizeApiError(err).message);
     } finally {
@@ -79,6 +80,37 @@ export function CustomerLoginPage() {
               <span>{error || authNotice}</span>
             </div>
           )}
+
+          <SocialAuthButtons
+            disabled={isSubmitting}
+            onError={(msg) => setError(msg)}
+            onGoogleCredential={async (credential) => {
+              setError(null);
+              clearAuthNotice();
+              setIsSubmitting(true);
+              try {
+                await loginWithGoogle(credential);
+                navigate(redirectTarget, { replace: true });
+              } catch (err) {
+                setError(normalizeApiError(err).message);
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}
+            onFacebookToken={async (accessToken) => {
+              setError(null);
+              clearAuthNotice();
+              setIsSubmitting(true);
+              try {
+                await loginWithFacebook(accessToken);
+                navigate(redirectTarget, { replace: true });
+              } catch (err) {
+                setError(normalizeApiError(err).message);
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}
+          />
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>

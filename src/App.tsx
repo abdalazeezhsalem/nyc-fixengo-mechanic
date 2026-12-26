@@ -9,6 +9,7 @@ import { AboutPage } from './pages/AboutPage';
 import { ServiceAreasPage } from './pages/ServiceAreasPage';
 import { ContactPage } from './pages/ContactPage';
 import { BookingPage } from './pages/BookingPage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { CustomerBookingsPage } from './pages/CustomerBookingsPage';
 import { CustomerLoginPage } from './pages/auth/CustomerLoginPage';
 import { CustomerRegisterPage } from './pages/auth/CustomerRegisterPage';
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/service-areas" element={<ServiceAreasPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/book-now" element={<BookingPage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
           </Route>
           <Route path="/login" element={<CustomerLoginPage />} />
           <Route path="/register" element={<CustomerRegisterPage />} />

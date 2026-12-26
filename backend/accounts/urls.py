@@ -4,6 +4,8 @@ from .views.user_views import (
     CurrentUserView,
     CustomerLoginView,
     CustomerRegisterView,
+    FacebookLoginView,
+    GoogleLoginView,
     LogoutView,
     MechanicLoginView,
     PublicTokenRefreshView,
@@ -17,5 +19,7 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("register/", CustomerRegisterView.as_view(), name="customer-register"),
     path("customer/login/", CustomerLoginView.as_view(), name="customer-login"),
+    path("social/google/", GoogleLoginView.as_view(), name="social-google"),
+    path("social/facebook/", FacebookLoginView.as_view(), name="social-facebook"),
     path("me/", CurrentUserView.as_view(), name="current-user"),
 ]

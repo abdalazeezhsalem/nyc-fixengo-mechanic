@@ -80,6 +80,11 @@ export function Footer({ settings }: FooterProps) {
                 </a>
               </li>
               <li className="pt-2">
+                <Link to="/privacy" className="text-[#B8C7DC] hover:text-[#FACC15] transition-colors text-xs">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
                 <Link to="/admin" className="text-[#B8C7DC] hover:text-[#FACC15] transition-colors text-xs">
                   Mechanic Dashboard
                 </Link>

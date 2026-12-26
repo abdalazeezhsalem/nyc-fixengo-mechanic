@@ -114,12 +114,24 @@ export const API_BASE_URL = resolvedConfig.apiBaseUrl;
  */
 export const USE_MOCK_API = resolvedConfig.useMockApi;
 
+export const GOOGLE_CLIENT_ID =
+  typeof import.meta.env === 'object' && import.meta.env !== null
+    ? String((import.meta.env as Record<string, unknown>).VITE_GOOGLE_CLIENT_ID ?? '').trim()
+    : '';
+
+export const FACEBOOK_APP_ID =
+  typeof import.meta.env === 'object' && import.meta.env !== null
+    ? String((import.meta.env as Record<string, unknown>).VITE_FACEBOOK_APP_ID ?? '').trim()
+    : '';
+
 export const API_ENDPOINTS = {
   authToken: '/auth/token/',
   authRefresh: '/auth/token/refresh/',
   authLogout: '/auth/logout/',
   authRegister: '/auth/register/',
   customerLogin: '/auth/customer/login/',
+  authGoogle: '/auth/social/google/',
+  authFacebook: '/auth/social/facebook/',
   authMe: '/auth/me/',
   services: '/services/',
   serviceDetail: (id: string) => `/services/${id}/`,
