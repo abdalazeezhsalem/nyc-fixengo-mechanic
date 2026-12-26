@@ -1,6 +1,1 @@
-{
-  "name": "NYC Mobile Mechanic",
-  "description": "Mobile mechanic booking platform and admin dashboard UI for New York City, architected for a standalone Django REST Framework backend.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
+{"name":"nyc-fixengo-mechanic","description":"Mobile mechanic booking platform and admin dashboard UI for New York City, architected for a standalone Django REST Framework backend.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}

@@ -477,9 +477,15 @@ class BookingsApiTests(APITestCase):
                 Booking.objects.create(**self._booking_kwargs())
             self.assertEqual(mock_save.call_count, 1)
 
+        class FakePgError(Exception):
+            def __init__(self, sqlstate, diag=None):
+                super().__init__(f"pg error {sqlstate}")
+                self.sqlstate = sqlstate
+                self.diag = diag
+
         # Unrelated PostgreSQL FK violation (SQLSTATE 23503) must not be retried.
         fk_err = IntegrityError("foreign key violation")
-        fk_err.__cause__ = SimpleNamespace(sqlstate="23503", diag=None)
+        fk_err.__cause__ = FakePgError(sqlstate="23503", diag=None)
         with patch.object(models.Model, "save", side_effect=fk_err) as mock_save:
             with self.assertRaises(IntegrityError):
                 Booking.objects.create(**self._booking_kwargs())
@@ -487,7 +493,7 @@ class BookingsApiTests(APITestCase):
 
         # Persistent PostgreSQL reference_code unique violation (23505) stops at max_attempts=5.
         unique_err = IntegrityError("duplicate key value violates unique constraint")
-        unique_err.__cause__ = SimpleNamespace(
+        unique_err.__cause__ = FakePgError(
             sqlstate="23505",
             diag=SimpleNamespace(
                 column_name=None,

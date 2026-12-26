@@ -73,5 +73,6 @@ class SettingsAndSchemaApiTests(APITestCase):
         self.assertEqual(resp.data[0]["author_name"], "Published Reviewer")
 
     def test_openapi_schema_endpoint_returns_200(self):
+        self.client.force_authenticate(user=self.mechanic)
         resp = self.client.get(reverse("schema"))
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
