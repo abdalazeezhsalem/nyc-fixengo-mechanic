@@ -18,6 +18,7 @@ from accounts.permissions.customer_permission import IsCustomer
 
 from ..filters import BookingFilter
 from ..models import Booking, BookingIdempotencyRecord
+from ..notifications import send_whatsapp_booking_notification
 from ..pagination import BookingPagination, CustomerBookingPagination
 from ..serializers.booking_serializer import (
     BookingSerializer,
@@ -196,6 +197,8 @@ class BookingListCreateView(generics.ListCreateAPIView):
                 raise
         else:
             self.perform_create(serializer)
+
+        send_whatsapp_booking_notification(serializer.instance)
 
         response_data = self._serialize_booking_for_request(
             serializer.instance, request, serializer=serializer

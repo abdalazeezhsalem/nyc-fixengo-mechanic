@@ -89,6 +89,12 @@ services:
       - key: FACEBOOK_APP_SECRET
         sync: false
 
+      # Optional CallMeBot WhatsApp alert when a new booking arrives
+      - key: WHATSAPP_NOTIFY_PHONE
+        sync: false
+      - key: CALLMEBOT_API_KEY
+        sync: false
+
       # Logging (DEBUG, INFO, WARNING, ERROR, CRITICAL)
       - key: DJANGO_LOG_LEVEL
         value: "INFO"

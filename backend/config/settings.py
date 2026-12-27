@@ -477,3 +477,7 @@ SUPABASE_STORAGE_BUCKET = config("SUPABASE_STORAGE_BUCKET", default="repair-phot
 GOOGLE_CLIENT_ID = config("GOOGLE_CLIENT_ID", default="")
 FACEBOOK_APP_ID = config("FACEBOOK_APP_ID", default="")
 FACEBOOK_APP_SECRET = config("FACEBOOK_APP_SECRET", default="")
+
+# Optional CallMeBot WhatsApp notifications for new bookings.
+WHATSAPP_NOTIFY_PHONE = config("WHATSAPP_NOTIFY_PHONE", default="")
+CALLMEBOT_API_KEY = config("CALLMEBOT_API_KEY", default="")
