@@ -89,7 +89,15 @@ services:
       - key: FACEBOOK_APP_SECRET
         sync: false
 
-      # Optional CallMeBot WhatsApp alert when a new booking arrives
+      # Optional WhatsApp alerts when a new booking arrives (Twilio recommended)
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        value: "whatsapp:+14155238886"
+      - key: TWILIO_WHATSAPP_TO
+        sync: false
       - key: WHATSAPP_NOTIFY_PHONE
         sync: false
       - key: CALLMEBOT_API_KEY

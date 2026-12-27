@@ -478,6 +478,10 @@ GOOGLE_CLIENT_ID = config("GOOGLE_CLIENT_ID", default="")
 FACEBOOK_APP_ID = config("FACEBOOK_APP_ID", default="")
 FACEBOOK_APP_SECRET = config("FACEBOOK_APP_SECRET", default="")
 
-# Optional CallMeBot WhatsApp notifications for new bookings.
+# Optional WhatsApp notifications for new bookings (Twilio or CallMeBot).
+TWILIO_ACCOUNT_SID = config("TWILIO_ACCOUNT_SID", default="")
+TWILIO_AUTH_TOKEN = config("TWILIO_AUTH_TOKEN", default="")
+TWILIO_WHATSAPP_FROM = config("TWILIO_WHATSAPP_FROM", default="whatsapp:+14155238886")
+TWILIO_WHATSAPP_TO = config("TWILIO_WHATSAPP_TO", default="")
 WHATSAPP_NOTIFY_PHONE = config("WHATSAPP_NOTIFY_PHONE", default="")
 CALLMEBOT_API_KEY = config("CALLMEBOT_API_KEY", default="")
