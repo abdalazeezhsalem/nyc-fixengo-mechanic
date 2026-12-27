@@ -3,7 +3,7 @@ import { BookingFormSection } from '../components/customer/BookingFormSection';
 import { useSiteData } from '../components/customer/SiteLayout';
 
 export function BookingPage() {
-  const { services } = useSiteData();
+  const { services, settings } = useSiteData();
   const [searchParams] = useSearchParams();
   const preselectedServiceId = searchParams.get('service') ?? '';
   const preselectedBoroughHint = searchParams.get('borough') ?? '';
@@ -11,6 +11,7 @@ export function BookingPage() {
   return (
     <BookingFormSection
       services={services}
+      settings={settings}
       preselectedServiceId={preselectedServiceId}
       preselectedBoroughHint={preselectedBoroughHint}
     />

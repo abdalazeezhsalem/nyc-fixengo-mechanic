@@ -98,6 +98,18 @@ services:
         value: "whatsapp:+14155238886"
       - key: TWILIO_WHATSAPP_TO
         sync: false
+      - key: TWILIO_WHATSAPP_CUSTOMER_FROM
+        sync: false
+      - key: TWILIO_WHATSAPP_CUSTOMER_CONTENT_SID
+        sync: false
+      - key: META_WHATSAPP_TOKEN
+        sync: false
+      - key: META_WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: META_WHATSAPP_TEMPLATE_NAME
+        sync: false
+      - key: META_WHATSAPP_TEMPLATE_LANG
+        value: "en_US"
       - key: WHATSAPP_NOTIFY_PHONE
         sync: false
       - key: CALLMEBOT_API_KEY

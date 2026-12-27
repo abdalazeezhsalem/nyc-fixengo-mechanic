@@ -141,3 +141,53 @@ class BookingWhatsAppNotificationTests(APITestCase):
         params = parse_qs(urlsplit(mock_send.call_args[0][0]).query)
         self.assertEqual(params["phone"], ["16468230870"])
         self.assertEqual(params["apikey"], ["secret-key-99"])
+
+    @override_settings(
+        META_WHATSAPP_TOKEN="meta-token-123",
+        META_WHATSAPP_PHONE_NUMBER_ID="987654321",
+        META_WHATSAPP_TEMPLATE_NAME="booking_confirmation",
+        META_WHATSAPP_TEMPLATE_LANG="en_US",
+    )
+    def test_meta_customer_whatsapp_confirmation_sent_and_resilient(self):
+        with patch(
+            "bookings.notifications._dispatch_meta_whatsapp_request",
+            return_value=200,
+        ) as mock_meta:
+            resp = self.client.post(reverse("booking-list-create"), self.payload, format="json")
+
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(mock_meta.call_count, 1)
+        kwargs = mock_meta.call_args.kwargs
+        self.assertEqual(kwargs["phone_number_id"], "987654321")
+        self.assertEqual(kwargs["payload"]["to"], "16465550142")
+        self.assertEqual(kwargs["payload"]["template"]["name"], "booking_confirmation")
+
+        # Network error never blocks booking creation.
+        with patch(
+            "bookings.notifications._dispatch_meta_whatsapp_request",
+            side_effect=TimeoutError("Meta timed out"),
+        ):
+            resp2 = self.client.post(reverse("booking-list-create"), self.payload, format="json")
+        self.assertEqual(resp2.status_code, status.HTTP_201_CREATED)
+
+    @override_settings(
+        TWILIO_ACCOUNT_SID="AC1234567890",
+        TWILIO_AUTH_TOKEN="twilio-secret",
+        TWILIO_WHATSAPP_TO="",
+        TWILIO_WHATSAPP_CUSTOMER_FROM="whatsapp:+16468230870",
+        TWILIO_WHATSAPP_CUSTOMER_CONTENT_SID="HX1234567890",
+    )
+    def test_twilio_customer_content_template_confirmation(self):
+        with patch(
+            "bookings.notifications._dispatch_twilio_request",
+            return_value=201,
+        ) as mock_twilio:
+            resp = self.client.post(reverse("booking-list-create"), self.payload, format="json")
+
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(mock_twilio.call_count, 1)
+        kwargs = mock_twilio.call_args.kwargs
+        self.assertEqual(kwargs["from_number"], "whatsapp:+16468230870")
+        self.assertEqual(kwargs["to_number"], "whatsapp:+16465550142")
+        self.assertEqual(kwargs["content_sid"], "HX1234567890")
+        self.assertEqual(kwargs["content_variables"]["1"], "Alex Rivera")

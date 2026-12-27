@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, ArrowRight, MessageCircle } from 'lucide-react';
 import { bookingsService, generateIdempotencyKey } from '../../services/bookingsService';
 import { normalizeApiError } from '../../services/api';
 import { USE_MOCK_API } from '../../services/config';
+import { FIXNGO_BRAND } from '../../constants/brand';
 import {
   getLocalTodayIso,
   hasValidationErrors,
@@ -18,10 +19,11 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { BOOKING_STATUS_LABELS } from '../../types';
 import type { BookingFieldErrors } from '../../utils/bookingValidation';
-import type { BookingPayload, BookingRecord, ServiceItem } from '../../types';
+import type { BookingPayload, BookingRecord, BusinessSettings, ServiceItem } from '../../types';
 
 interface BookingFormSectionProps {
   services: ServiceItem[];
+  settings?: BusinessSettings;
   preselectedServiceId: string;
   preselectedBoroughHint?: string;
 }
@@ -39,6 +41,7 @@ const TIME_WINDOWS = [
 
 export function BookingFormSection({
   services,
+  settings,
   preselectedServiceId,
   preselectedBoroughHint,
 }: BookingFormSectionProps) {
@@ -217,92 +220,123 @@ export function BookingFormSection({
 
           {/* Right column form / confirmation */}
           <div className="lg:col-span-8">
-            {confirmation ? (
-              <div
-                data-testid="booking-confirmation"
-                className="bg-[#10223D] border border-[#FACC15]/40 p-7 sm:p-10"
-              >
-                <div className="flex items-start gap-3 mb-6">
-                  <CheckCircle2 className="h-6 w-6 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <p className="text-xs font-medium text-[#FACC15] mb-1">Request Received</p>
-                    <h3 className="font-[family-name:var(--font-display)] text-3xl font-bold text-white">
-                      Booking Reference {confirmation.referenceCode}
-                    </h3>
+            {confirmation ? (() => {
+              const rawWa = settings?.whatsappNumber?.replace(/\D/g, '') ?? '';
+              const waDigits =
+                rawWa && rawWa !== '12125550199' ? rawWa : FIXNGO_BRAND.whatsappNumber;
+              const waMessage = [
+                `Hello FixNGo, please confirm my booking:`,
+                `• Name: ${confirmation.fullName}`,
+                `• Vehicle: ${confirmation.vehicleYear} ${confirmation.vehicleMake} ${confirmation.vehicleModel}`,
+                `• Service: ${confirmation.requestedServiceName}`,
+                `• Schedule: ${confirmation.preferredDate} at ${confirmation.preferredTime}`,
+                `• Location: ${confirmation.serviceAddress} (${confirmation.zipCode})`,
+              ].join('\n');
+              const confirmWhatsappHref = `https://wa.me/${waDigits}?text=${encodeURIComponent(
+                waMessage
+              )}`;
+
+              return (
+                <div
+                  data-testid="booking-confirmation"
+                  className="bg-[#10223D] border border-[#FACC15]/40 p-7 sm:p-10"
+                >
+                  <div className="flex items-start gap-3 mb-5">
+                    <CheckCircle2 className="h-6 w-6 text-[#FACC15] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="text-xs font-medium text-[#FACC15] mb-1">Request Received</p>
+                      <h3 className="font-[family-name:var(--font-display)] text-3xl font-bold text-white">
+                        Confirm Your Booking on WhatsApp
+                      </h3>
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-[#DCE6F2] leading-relaxed mb-6">
+                    Your service request has been saved with status{' '}
+                    <strong className="text-[#FACC15] font-semibold">
+                      {BOOKING_STATUS_LABELS[confirmation.status]}
+                    </strong>.
+                    Tap below to send your appointment summary to FixNGo on WhatsApp and receive
+                    your confirmation directly on your phone.
+                    {USE_MOCK_API &&
+                      ' In preview mode, this record is stored in the frontend mock adapter so you can review and manage it directly inside the Admin Dashboard.'}
+                  </p>
+
+                  <div className="mb-6">
+                    <a
+                      href={confirmWhatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-sm font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] transition-colors"
+                    >
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                      <span>Send &amp; Confirm via WhatsApp</span>
+                    </a>
+                  </div>
+
+                  <dl className="grid sm:grid-cols-2 gap-4 py-6 border-t border-b border-white/10 text-sm mb-8">
+                    <div>
+                      <dt className="text-xs text-[#B8C7DC] mb-0.5">Customer</dt>
+                      <dd className="text-white font-medium">{confirmation.fullName}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#B8C7DC] mb-0.5">Phone</dt>
+                      <dd className="text-white font-mono tabular-nums">{confirmation.phoneNumber}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#B8C7DC] mb-0.5">Vehicle</dt>
+                      <dd className="text-white font-medium">
+                        {confirmation.vehicleYear} {confirmation.vehicleMake} {confirmation.vehicleModel}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#B8C7DC] mb-0.5">Requested Service</dt>
+                      <dd className="text-white font-medium">{confirmation.requestedServiceName}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#B8C7DC] mb-0.5">Location</dt>
+                      <dd className="text-white">
+                        {confirmation.serviceAddress} ({confirmation.zipCode})
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#B8C7DC] mb-0.5">Preferred Schedule</dt>
+                      <dd className="text-white font-mono tabular-nums">
+                        {confirmation.preferredDate} · {confirmation.preferredTime}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={handleBookAnother}
+                      className="px-5 py-3 text-sm font-semibold text-white bg-[#0A1628] border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors cursor-pointer"
+                    >
+                      Submit Another Request
+                    </button>
+                    {role === 'CUSTOMER' && (
+                      <Link
+                        to="/my-bookings"
+                        className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors"
+                      >
+                        <span>View My Bookings</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    )}
+                    {(role === 'MECHANIC' || USE_MOCK_API) && (
+                      <Link
+                        to="/admin/bookings"
+                        className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors"
+                      >
+                        <span>View in Admin Dashboard</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    )}
                   </div>
                 </div>
-
-                <p className="text-sm text-[#DCE6F2] leading-relaxed mb-6">
-                  Your service request has been recorded with status{' '}
-                  <strong className="text-[#FACC15] font-semibold">
-                    {BOOKING_STATUS_LABELS[confirmation.status]}
-                  </strong>.
-                  {USE_MOCK_API &&
-                    ' In preview mode, this record is stored in the frontend mock adapter so you can review and manage it directly inside the Admin Dashboard.'}
-                </p>
-
-                <dl className="grid sm:grid-cols-2 gap-4 py-6 border-t border-b border-white/10 text-sm mb-8">
-                  <div>
-                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Customer</dt>
-                    <dd className="text-white font-medium">{confirmation.fullName}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Phone</dt>
-                    <dd className="text-white font-mono tabular-nums">{confirmation.phoneNumber}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Vehicle</dt>
-                    <dd className="text-white font-medium">
-                      {confirmation.vehicleYear} {confirmation.vehicleMake} {confirmation.vehicleModel}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Requested Service</dt>
-                    <dd className="text-white font-medium">{confirmation.requestedServiceName}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Location</dt>
-                    <dd className="text-white">
-                      {confirmation.serviceAddress} ({confirmation.zipCode})
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-[#B8C7DC] mb-0.5">Preferred Schedule</dt>
-                    <dd className="text-white font-mono tabular-nums">
-                      {confirmation.preferredDate} · {confirmation.preferredTime}
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={handleBookAnother}
-                    className="px-5 py-3 text-sm font-semibold bg-[#FACC15] text-[#0A1628] hover:bg-[#EAB308] transition-colors cursor-pointer"
-                  >
-                    Submit Another Request
-                  </button>
-                  {role === 'CUSTOMER' && (
-                    <Link
-                      to="/my-bookings"
-                      className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors"
-                    >
-                      <span>View My Bookings</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  )}
-                  {(role === 'MECHANIC' || USE_MOCK_API) && (
-                    <Link
-                      to="/admin/bookings"
-                      className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white border border-white/20 hover:border-[#FACC15] hover:text-[#FACC15] transition-colors"
-                    >
-                      <span>View in Admin Dashboard</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ) : (
+              );
+            })() : (
               <form
                 onSubmit={handleSubmit}
                 noValidate

@@ -12,8 +12,11 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { HeroSection } from '../components/customer/HeroSection';
+import { MobileVsShopSection } from '../components/customer/MobileVsShopSection';
+import { HowItWorksSection } from '../components/customer/HowItWorksSection';
 import { RepairGallerySection } from '../components/customer/RepairGallerySection';
 import { TestimonialsSection } from '../components/customer/TestimonialsSection';
+import { FaqSection } from '../components/customer/FaqSection';
 import { useSiteData } from '../components/customer/SiteLayout';
 import { FIXNGO_BRAND } from '../constants/brand';
 import { NYC_BOROUGH_AREAS } from '../services/mockAdapter';
@@ -108,6 +111,12 @@ export function CustomerHomePage() {
         </div>
       </section>
 
+      {/* Mobile Repair vs Repair Shop */}
+      <MobileVsShopSection />
+
+      {/* 4-Step Process */}
+      <HowItWorksSection />
+
       {/* Focused Service Areas Preview */}
       <section className="py-16 sm:py-20 bg-[#0A1628] border-b border-white/10">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
@@ -155,6 +164,9 @@ export function CustomerHomePage() {
           void reload();
         }}
       />
+
+      {/* Frequently Asked Questions */}
+      <FaqSection />
 
       {/* Final Booking Call-to-Action */}
       <section className="py-16 sm:py-20 bg-[#10223D]">

@@ -1,5 +1,10 @@
 """
-Best-effort WhatsApp notification helpers for new bookings (Twilio or CallMeBot).
+Best-effort WhatsApp notification helpers for new bookings.
+
+Supports:
+1) Mechanic alerts via Twilio WhatsApp or CallMeBot.
+2) Customer booking confirmations via Meta WhatsApp Cloud API or Twilio Content Templates
+   (requires an official WhatsApp Business sender & approved template).
 
 Notifications are strictly non-blocking: any network error, timeout, or missing
 configuration is logged safely (without leaking credentials) and never prevents
@@ -9,6 +14,7 @@ a customer booking from succeeding.
 from __future__ import annotations
 
 import base64
+import json
 import logging
 import re
 import urllib.error
@@ -21,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 CALLMEBOT_ENDPOINT = "https://api.callmebot.com/whatsapp.php"
 TWILIO_API_BASE = "https://api.twilio.com/2010-04-01"
+META_GRAPH_BASE = "https://graph.facebook.com/v21.0"
 REQUEST_TIMEOUT_SECONDS = 5
 
 
@@ -40,14 +47,22 @@ def format_twilio_whatsapp_address(raw_phone: str) -> str:
     return f"whatsapp:+{digits}"
 
 
-def format_customer_whatsapp_link(raw_phone: str) -> str | None:
-    """Build a direct wa.me link from a customer phone number when possible."""
+def format_customer_e164_digits(raw_phone: str) -> str:
+    """Normalize a customer phone number to E.164 digits (defaults 10-digit numbers to US +1)."""
     digits = normalize_phone_digits(raw_phone)
     if not digits:
-        return None
+        return ""
     if len(digits) == 10:
         digits = f"1{digits}"
     if len(digits) < 10:
+        return ""
+    return digits
+
+
+def format_customer_whatsapp_link(raw_phone: str) -> str | None:
+    """Build a direct wa.me link from a customer phone number when possible."""
+    digits = format_customer_e164_digits(raw_phone)
+    if not digits:
         return None
     return f"https://wa.me/{digits}"
 
@@ -89,17 +104,24 @@ def _dispatch_twilio_request(
     auth_token: str,
     from_number: str,
     to_number: str,
-    body: str,
+    body: str | None = None,
+    content_sid: str | None = None,
+    content_variables: dict[str, str] | None = None,
 ) -> int:
     encoded_sid = urllib.parse.quote(account_sid, safe="")
     url = f"{TWILIO_API_BASE}/Accounts/{encoded_sid}/Messages.json"
-    payload = urllib.parse.urlencode(
-        {
-            "From": from_number,
-            "To": to_number,
-            "Body": body,
-        }
-    ).encode("utf-8")
+    form_fields: dict[str, str] = {
+        "From": from_number,
+        "To": to_number,
+    }
+    if content_sid:
+        form_fields["ContentSid"] = content_sid
+        if content_variables:
+            form_fields["ContentVariables"] = json.dumps(content_variables)
+    else:
+        form_fields["Body"] = body or ""
+
+    payload = urllib.parse.urlencode(form_fields).encode("utf-8")
     basic_auth = base64.b64encode(f"{account_sid}:{auth_token}".encode("utf-8")).decode("ascii")
     req = urllib.request.Request(
         url,
@@ -114,8 +136,29 @@ def _dispatch_twilio_request(
         return getattr(resp, "status", 201)
 
 
+def _dispatch_meta_whatsapp_request(
+    *,
+    phone_number_id: str,
+    token: str,
+    payload: dict,
+) -> int:
+    encoded_id = urllib.parse.quote(phone_number_id, safe="")
+    url = f"{META_GRAPH_BASE}/{encoded_id}/messages"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_SECONDS) as resp:
+        return getattr(resp, "status", 200)
+
+
 def _send_via_twilio(booking) -> bool | None:
-    """Return True/False if Twilio is configured, or None if not configured."""
+    """Return True/False if Twilio mechanic alert is configured, or None if unconfigured."""
     account_sid = (getattr(settings, "TWILIO_ACCOUNT_SID", "") or "").strip()
     auth_token = (getattr(settings, "TWILIO_AUTH_TOKEN", "") or "").strip()
     to_raw = (getattr(settings, "TWILIO_WHATSAPP_TO", "") or "").strip()
@@ -220,7 +263,7 @@ def _send_via_callmebot(booking) -> bool:
 
 def send_whatsapp_booking_notification(booking) -> bool:
     """
-    Send a personal WhatsApp notification for a newly created booking.
+    Send a personal WhatsApp notification to the mechanic for a new booking.
 
     Prefers Twilio WhatsApp when configured; falls back to CallMeBot if set.
     Never raises exceptions to callers.
@@ -229,3 +272,123 @@ def send_whatsapp_booking_notification(booking) -> bool:
     if twilio_result is not None:
         return twilio_result
     return _send_via_callmebot(booking)
+
+
+def send_customer_whatsapp_confirmation(booking) -> bool:
+    """
+    Send an automated WhatsApp confirmation template message to the customer
+    when Meta WhatsApp Cloud API or Twilio Content Templates are configured.
+
+    Never raises exceptions to callers.
+    """
+    customer_digits = format_customer_e164_digits(booking.phone)
+    if not customer_digits:
+        return False
+
+    preferred_time = booking.preferred_time.strftime("%I:%M %p").lstrip("0")
+    schedule_label = f"{booking.preferred_date.isoformat()} at {preferred_time}"
+    vehicle_label = f"{booking.vehicle_year} {booking.vehicle_make} {booking.vehicle_model}"
+
+    meta_token = (getattr(settings, "META_WHATSAPP_TOKEN", "") or "").strip()
+    meta_phone_id = (getattr(settings, "META_WHATSAPP_PHONE_NUMBER_ID", "") or "").strip()
+    meta_template = (getattr(settings, "META_WHATSAPP_TEMPLATE_NAME", "") or "").strip()
+    meta_lang = (getattr(settings, "META_WHATSAPP_TEMPLATE_LANG", "") or "en_US").strip()
+
+    if meta_token and meta_phone_id and meta_template:
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": customer_digits,
+            "type": "template",
+            "template": {
+                "name": meta_template,
+                "language": {"code": meta_lang},
+                "components": [
+                    {
+                        "type": "body",
+                        "parameters": [
+                            {"type": "text", "text": booking.customer_name},
+                            {"type": "text", "text": booking.service.name},
+                            {"type": "text", "text": vehicle_label},
+                            {"type": "text", "text": schedule_label},
+                        ],
+                    }
+                ],
+            },
+        }
+        try:
+            status_code = _dispatch_meta_whatsapp_request(
+                phone_number_id=meta_phone_id,
+                token=meta_token,
+                payload=payload,
+            )
+            if 200 <= status_code < 300:
+                logger.info(
+                    "Sent Meta WhatsApp customer confirmation for booking %s.",
+                    booking.reference_code,
+                )
+                return True
+            logger.warning(
+                "Meta WhatsApp returned status %s for booking %s.",
+                status_code,
+                booking.reference_code,
+            )
+            return False
+        except urllib.error.HTTPError as exc:
+            logger.warning(
+                "Meta WhatsApp HTTP %s error for booking %s.",
+                exc.code,
+                booking.reference_code,
+            )
+            return False
+        except (urllib.error.URLError, TimeoutError, OSError):
+            logger.warning(
+                "Meta WhatsApp network error for booking %s.",
+                booking.reference_code,
+            )
+            return False
+        except Exception:
+            logger.warning(
+                "Unexpected Meta WhatsApp error for booking %s.",
+                booking.reference_code,
+            )
+            return False
+
+    account_sid = (getattr(settings, "TWILIO_ACCOUNT_SID", "") or "").strip()
+    auth_token = (getattr(settings, "TWILIO_AUTH_TOKEN", "") or "").strip()
+    customer_from = (getattr(settings, "TWILIO_WHATSAPP_CUSTOMER_FROM", "") or "").strip()
+    content_sid = (getattr(settings, "TWILIO_WHATSAPP_CUSTOMER_CONTENT_SID", "") or "").strip()
+
+    if account_sid and auth_token and customer_from and content_sid:
+        from_addr = format_twilio_whatsapp_address(customer_from)
+        to_addr = f"whatsapp:+{customer_digits}"
+        if not from_addr:
+            return False
+        try:
+            status_code = _dispatch_twilio_request(
+                account_sid=account_sid,
+                auth_token=auth_token,
+                from_number=from_addr,
+                to_number=to_addr,
+                content_sid=content_sid,
+                content_variables={
+                    "1": booking.customer_name,
+                    "2": booking.service.name,
+                    "3": vehicle_label,
+                    "4": schedule_label,
+                },
+            )
+            if 200 <= status_code < 300:
+                logger.info(
+                    "Sent Twilio customer confirmation for booking %s.",
+                    booking.reference_code,
+                )
+                return True
+            return False
+        except Exception:
+            logger.warning(
+                "Failed sending Twilio customer confirmation for booking %s.",
+                booking.reference_code,
+            )
+            return False
+
+    return False
