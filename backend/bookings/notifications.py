@@ -1,14 +1,15 @@
 """
-Best-effort WhatsApp notification helpers for new bookings.
+Best-effort notification and webhook helpers for new bookings.
 
 Supports:
 1) Mechanic alerts via Twilio WhatsApp or CallMeBot.
 2) Customer booking confirmations via Meta WhatsApp Cloud API or Twilio Content Templates
    (requires an official WhatsApp Business sender & approved template).
+3) Outbound n8n webhook events (`booking.created`, `booking.status_changed`).
 
-Notifications are strictly non-blocking: any network error, timeout, or missing
-configuration is logged safely (without leaking credentials) and never prevents
-a customer booking from succeeding.
+All outbound calls are strictly non-blocking: any network error, timeout, or missing
+configuration is logged safely (without leaking credentials or webhook URLs) and
+never prevents a customer booking or status update from succeeding.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 
 from django.conf import settings
 
@@ -392,3 +394,123 @@ def send_customer_whatsapp_confirmation(booking) -> bool:
             return False
 
     return False
+
+
+def build_booking_webhook_payload(
+    event: str,
+    booking,
+    *,
+    previous_status: str | None = None,
+) -> dict:
+    """Build a structured JSON payload for n8n booking automation webhooks."""
+    preferred_time_display = booking.preferred_time.strftime("%I:%M %p").lstrip("0")
+    payload: dict = {
+        "event": event,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "booking": {
+            "id": booking.pk,
+            "reference_code": booking.reference_code,
+            "status": booking.status,
+            "customer_name": booking.customer_name,
+            "phone": booking.phone,
+            "customer_whatsapp_link": format_customer_whatsapp_link(booking.phone),
+            "vehicle_year": booking.vehicle_year,
+            "vehicle_make": booking.vehicle_make,
+            "vehicle_model": booking.vehicle_model,
+            "service_id": booking.service_id,
+            "service_name": booking.service.name,
+            "problem_description": booking.problem_description or "",
+            "service_address": booking.service_address,
+            "zip_code": booking.zip_code,
+            "preferred_date": booking.preferred_date.isoformat(),
+            "preferred_time": booking.preferred_time.strftime("%H:%M"),
+            "preferred_time_display": preferred_time_display,
+        },
+    }
+    if previous_status is not None:
+        payload["previous_status"] = previous_status
+    return payload
+
+
+def _dispatch_n8n_webhook(*, url: str, payload: dict, secret: str) -> int:
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "FixNGo-Backend/1.0",
+    }
+    if secret:
+        headers["X-Webhook-Secret"] = secret
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers=headers,
+    )
+    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_SECONDS) as resp:
+        return getattr(resp, "status", 200)
+
+
+def send_n8n_booking_event(
+    event: str,
+    booking,
+    *,
+    previous_status: str | None = None,
+) -> bool:
+    """
+    Send a best-effort booking event webhook to n8n when N8N_WEBHOOK_URL is configured.
+
+    Never raises exceptions and never logs webhook URLs or secrets.
+    """
+    webhook_url = (getattr(settings, "N8N_WEBHOOK_URL", "") or "").strip()
+    if not webhook_url:
+        return False
+
+    if not webhook_url.startswith(("https://", "http://")):
+        logger.warning("Ignoring invalid N8N_WEBHOOK_URL scheme for event %s.", event)
+        return False
+
+    secret = (getattr(settings, "N8N_WEBHOOK_SECRET", "") or "").strip()
+    payload = build_booking_webhook_payload(
+        event,
+        booking,
+        previous_status=previous_status,
+    )
+
+    try:
+        status_code = _dispatch_n8n_webhook(
+            url=webhook_url,
+            payload=payload,
+            secret=secret,
+        )
+        if 200 <= status_code < 300:
+            logger.info("Sent n8n webhook '%s' for booking %s.", event, booking.reference_code)
+            return True
+        logger.warning(
+            "n8n webhook '%s' returned status %s for booking %s.",
+            event,
+            status_code,
+            booking.reference_code,
+        )
+        return False
+    except urllib.error.HTTPError as exc:
+        logger.warning(
+            "n8n webhook '%s' HTTP %s error for booking %s.",
+            event,
+            exc.code,
+            booking.reference_code,
+        )
+        return False
+    except (urllib.error.URLError, TimeoutError, OSError):
+        logger.warning(
+            "n8n webhook '%s' network error for booking %s.",
+            event,
+            booking.reference_code,
+        )
+        return False
+    except Exception:
+        logger.warning(
+            "Unexpected error sending n8n webhook '%s' for booking %s.",
+            event,
+            booking.reference_code,
+        )
+        return False

@@ -491,3 +491,7 @@ META_WHATSAPP_TEMPLATE_NAME = config("META_WHATSAPP_TEMPLATE_NAME", default="")
 META_WHATSAPP_TEMPLATE_LANG = config("META_WHATSAPP_TEMPLATE_LANG", default="en_US")
 WHATSAPP_NOTIFY_PHONE = config("WHATSAPP_NOTIFY_PHONE", default="")
 CALLMEBOT_API_KEY = config("CALLMEBOT_API_KEY", default="")
+
+# Optional n8n Webhook automation for booking events (booking.created / booking.status_changed).
+N8N_WEBHOOK_URL = config("N8N_WEBHOOK_URL", default="")
+N8N_WEBHOOK_SECRET = config("N8N_WEBHOOK_SECRET", default="")

@@ -20,6 +20,7 @@ from ..filters import BookingFilter
 from ..models import Booking, BookingIdempotencyRecord
 from ..notifications import (
     send_customer_whatsapp_confirmation,
+    send_n8n_booking_event,
     send_whatsapp_booking_notification,
 )
 from ..pagination import BookingPagination, CustomerBookingPagination
@@ -203,6 +204,7 @@ class BookingListCreateView(generics.ListCreateAPIView):
 
         send_whatsapp_booking_notification(serializer.instance)
         send_customer_whatsapp_confirmation(serializer.instance)
+        send_n8n_booking_event("booking.created", serializer.instance)
 
         response_data = self._serialize_booking_for_request(
             serializer.instance, request, serializer=serializer
@@ -238,9 +240,18 @@ class BookingDetailView(generics.RetrieveUpdateDestroyAPIView):
                 pk=kwargs["pk"],
             )
             self.check_object_permissions(request, instance)
+            previous_status = instance.status
             serializer = BookingUpdateSerializer(instance, data=request.data, partial=True)
             serializer.is_valid(raise_exception=True)
             updated = serializer.save()
+
+        if updated.status != previous_status:
+            send_n8n_booking_event(
+                "booking.status_changed",
+                updated,
+                previous_status=previous_status,
+            )
+
         return Response(MechanicBookingSerializer(updated).data, status=status.HTTP_200_OK)
 
 

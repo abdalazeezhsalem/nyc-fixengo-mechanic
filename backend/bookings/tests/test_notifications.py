@@ -2,6 +2,7 @@ from datetime import date
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
@@ -14,6 +15,8 @@ from ..notifications import (
     format_customer_whatsapp_link,
     format_twilio_whatsapp_address,
 )
+
+User = get_user_model()
 
 
 class BookingWhatsAppNotificationTests(APITestCase):
@@ -191,3 +194,80 @@ class BookingWhatsAppNotificationTests(APITestCase):
         self.assertEqual(kwargs["to_number"], "whatsapp:+16465550142")
         self.assertEqual(kwargs["content_sid"], "HX1234567890")
         self.assertEqual(kwargs["content_variables"]["1"], "Alex Rivera")
+
+    @override_settings(
+        N8N_WEBHOOK_URL="https://n8n.example.com/webhook/fixngo",
+        N8N_WEBHOOK_SECRET="whsec-test-123",
+    )
+    def test_n8n_webhook_fires_on_create_and_status_change_only(self):
+        create_url = reverse("booking-list-create")
+        headers = {"HTTP_IDEMPOTENCY_KEY": "bk-n8n-test-001"}
+
+        with patch("bookings.notifications._dispatch_n8n_webhook", return_value=200) as mock_n8n:
+            resp1 = self.client.post(create_url, self.payload, format="json", **headers)
+            resp2 = self.client.post(create_url, self.payload, format="json", **headers)
+
+        self.assertEqual(resp1.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resp2.status_code, status.HTTP_200_OK)
+        self.assertEqual(mock_n8n.call_count, 1)
+        create_kwargs = mock_n8n.call_args.kwargs
+        self.assertEqual(create_kwargs["url"], "https://n8n.example.com/webhook/fixngo")
+        self.assertEqual(create_kwargs["secret"], "whsec-test-123")
+        self.assertEqual(create_kwargs["payload"]["event"], "booking.created")
+        self.assertEqual(
+            create_kwargs["payload"]["booking"]["customer_whatsapp_link"],
+            "https://wa.me/16465550142",
+        )
+        self.assertNotIn("admin_notes", create_kwargs["payload"]["booking"])
+
+        mechanic = User.objects.create_user(
+            username="mech_n8n",
+            email="mech_n8n@example.com",
+            password="StrongPassword123!",
+            role=User.Role.MECHANIC,
+        )
+        self.client.force_authenticate(user=mechanic)
+        detail_url = reverse("booking-detail", args=[resp1.data["id"]])
+
+        # Updating only admin_notes should NOT emit booking.status_changed.
+        with patch("bookings.notifications._dispatch_n8n_webhook", return_value=200) as mock_n8n:
+            note_resp = self.client.patch(
+                detail_url,
+                {"admin_notes": "Internal mechanic note"},
+                format="json",
+            )
+        self.assertEqual(note_resp.status_code, status.HTTP_200_OK)
+        mock_n8n.assert_not_called()
+
+        # Changing status emits booking.status_changed with previous_status.
+        with patch("bookings.notifications._dispatch_n8n_webhook", return_value=200) as mock_n8n:
+            status_resp = self.client.patch(
+                detail_url,
+                {"status": "CONFIRMED"},
+                format="json",
+            )
+        self.assertEqual(status_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(mock_n8n.call_count, 1)
+        patch_payload = mock_n8n.call_args.kwargs["payload"]
+        self.assertEqual(patch_payload["event"], "booking.status_changed")
+        self.assertEqual(patch_payload["previous_status"], "PENDING")
+        self.assertEqual(patch_payload["booking"]["status"], "CONFIRMED")
+
+    @override_settings(
+        N8N_WEBHOOK_URL="https://n8n.example.com/webhook/fixngo",
+        N8N_WEBHOOK_SECRET="whsec-test-123",
+    )
+    def test_n8n_webhook_failure_never_blocks_booking(self):
+        with patch(
+            "bookings.notifications._dispatch_n8n_webhook",
+            side_effect=TimeoutError("n8n timed out"),
+        ):
+            resp = self.client.post(reverse("booking-list-create"), self.payload, format="json")
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+
+    @override_settings(N8N_WEBHOOK_URL="ftp://invalid.example.com/hook")
+    def test_n8n_webhook_rejects_invalid_scheme(self):
+        with patch("bookings.notifications._dispatch_n8n_webhook") as mock_n8n:
+            resp = self.client.post(reverse("booking-list-create"), self.payload, format="json")
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        mock_n8n.assert_not_called()
